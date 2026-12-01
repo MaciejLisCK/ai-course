@@ -400,13 +400,40 @@ function qmap(ph) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (world.g[y * W + x] === BLOCK) continue;
     const si = sidx(x, y, 0, ph); if (!ag.V[si]) continue;
-    const a = argmax(Q, si * 4, false), v = Q[si * 4 + a]; cells.push([x, y, v, a]); vmax = Math.max(vmax, Math.abs(v));
+    const a = argmax(Q, si * 4, false), v = Q[si * 4 + a]; cells.push([x, y, v, a, si]); vmax = Math.max(vmax, Math.abs(v));
   }
-  for (const [x, y, v, a] of cells) {
-    const k = Math.min(1, Math.abs(v) / vmax);
-    ctx.fillStyle = v >= 0 ? `rgba(30,190,80,${.1 + .5 * k})` : `rgba(225,50,50,${.1 + .5 * k})`; ctx.fillRect(x, y, 1, 1);
-    txt(ACT[a], x + .5, y + .5, .5, 'rgba(255,255,255,.9)');
+  // skala wspólna dla całej planszy: osobno dla wartości dodatnich i ujemnych
+  let pmax = 1e-6, nmax = 1e-6;
+  for (const [, , , , si] of cells) for (let b = 0; b < 4; b++) { const v = Q[si * 4 + b]; if (v > 0) pmax = Math.max(pmax, v); else nmax = Math.max(nmax, -v); }
+  // s(v): 0..1, „jak dobry ruch” w skali bezwzględnej (0,4 = zero; mniej = strata, więcej = zysk)
+  const S = v => v > 0 ? .4 + .6 * Math.sqrt(v / pmax) : .4 * (1 - Math.sqrt(-v / nmax));
+  // kolor ciągły: szary (0) → zielony (zysk) / czerwony (strata)
+  const C = (v, al = 1) => {
+    const k = v > 0 ? Math.sqrt(v / pmax) : v < 0 ? Math.sqrt(-v / nmax) : 0, t = v > 0 ? [60, 225, 110] : [245, 70, 70];
+    return `rgba(${[0, 1, 2].map(i => Math.round([165, 160, 180][i] + (t[i] - [165, 160, 180][i]) * Math.min(1, k * 1.4))).join(',')},${al})`;
+  };
+  // w każdym polu jedna strzałka wypadkowa: kierunki 4 ruchów ważone softmaxem z Q
+  // (dwa podobnie dobre ruchy, np. → i ↗, dają strzałkę pomiędzy nimi);
+  // długość i kolor = wartość najlepszego ruchu – w polu bez dobrego wyjścia strzałka jest mała i czerwona
+  const tau = Math.max(.5, (pmax + nmax) * .04);
+  for (const [x, y, v, a, si] of cells) {
+    ctx.fillStyle = 'rgba(15,12,24,.55)'; ctx.fillRect(x + .02, y + .02, .96, .96);
+    let sx = 0, sy = 0, sw = 0;
+    for (let b = 0; b < 4; b++) { const w = Math.exp((Q[si * 4 + b] - v) / tau); sx += w * QDIR[b][0]; sy += w * QDIR[b][1]; sw += w; }
+    const n = Math.hypot(sx, sy), s = S(v), dir = n > 1e-6 ? [sx / n, sy / n] : QDIR[a]; // ← i → mogą się znieść
+    qArrow(x + .5, y + .5, dir,(.14 + .32 * s) * Math.max(.35, n / sw), .08 + .1 * s, C(v), 1);
   }
+}
+const QDIR = [[1, 0], [Math.SQRT1_2, -Math.SQRT1_2], [0, -1], [-1, 0]];
+function qArrow(cx, cy, [dx, dy], len, w, col, al) {
+  const ex = cx + dx * len, ey = cy + dy * len, hl = Math.min(len * .55, w * 1.6 + .03), hw = w * 1.35, px = -dy, py = dx;
+  const bx = ex - dx * hl, by = ey - dy * hl;
+  ctx.globalAlpha = al; ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = .035; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx + px * w / 2, cy + py * w / 2); ctx.lineTo(bx + px * w / 2, by + py * w / 2);
+  ctx.lineTo(bx + px * hw, by + py * hw); ctx.lineTo(ex, ey); ctx.lineTo(bx - px * hw, by - py * hw);
+  ctx.lineTo(bx - px * w / 2, by - py * w / 2); ctx.lineTo(cx - px * w / 2, cy - py * w / 2);
+  ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.globalAlpha = 1;
 }
 function drawPos(o, f) { return [o.px + (o.x - o.px) * f, o.py + (o.y - o.py) * f]; }
 function render(now) {
@@ -479,7 +506,7 @@ $('run').onclick = () => { if (mode === 'test' && testDone) { restart(true); ret
 $('stepb').onclick = () => { if (mode === 'test' && testDone) restart(); running = false; fastGoal = null; acc = 1; simStep(); updBrain(); updSpeed(); };
 $('fast').onclick = () => { fastGoal = ag.ep + 500; running = true; updSpeed(); };
 $('reset').onclick = () => { resetAgent(ag); chartDirty = true; restart(); };
-$('lvl').innerHTML = LEVELS.slice(0, 3).map((l, i) => `<option value="${i}">${l.name}</option>`).join('');
+$('lvl').innerHTML =LEVELS.slice(0, 3).map((l, i) => `<option value="${i}">${l.name}</option>`).join('');
 $('lvl').onchange = e => { loadLevel(+e.target.value); resetAgent(ag); chartDirty = true; drawBg(); restart(); };
 ['alpha', 'gamma', 'eps0', 'epsMin'].forEach(k => {
   const el = $('p-' + k);
