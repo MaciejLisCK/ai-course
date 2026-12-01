@@ -149,11 +149,6 @@ const LEVELS = [
       fill(g, 16, 17, 9, 9, SPIKE); fill(g, 30, 30, 9, 9, SPIKE);
       fill(g, 24, 26, 5, 5, BLOCK);
     } },
-  { name: 'Kolczaki (ruchomi wrogowie)', build(g) {
-      groundWithGaps(g, [[9, 10], [25, 26]]);
-      g[9 * W + 13] = ENEMY; g[9 * W + 19] = ENEMY; g[9 * W + 32] = ENEMY;
-      fill(g, 29, 29, 8, 9, BLOCK);
-    } },
   { name: 'Pusty (do edycji)', build(g) { groundWithGaps(g, []); } },
 ];
 
@@ -506,7 +501,7 @@ $('run').onclick = () => { if (mode === 'test' && testDone) { restart(true); ret
 $('stepb').onclick = () => { if (mode === 'test' && testDone) restart(); running = false; fastGoal = null; acc = 1; simStep(); updBrain(); updSpeed(); };
 $('fast').onclick = () => { fastGoal = ag.ep + 500; running = true; updSpeed(); };
 $('reset').onclick = () => { resetAgent(ag); chartDirty = true; restart(); };
-$('lvl').innerHTML =LEVELS.slice(0, 3).map((l, i) => `<option value="${i}">${l.name}</option>`).join('');
+$('lvl').innerHTML = LEVELS.slice(0, 2).map((l, i) => `<option value="${i}">${l.name}</option>`).join('');
 $('lvl').onchange = e => { loadLevel(+e.target.value); resetAgent(ag); chartDirty = true; drawBg(); restart(); };
 ['alpha', 'gamma', 'eps0', 'epsMin'].forEach(k => {
   const el = $('p-' + k);
