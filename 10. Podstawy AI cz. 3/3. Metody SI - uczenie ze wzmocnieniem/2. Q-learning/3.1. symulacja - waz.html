@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wąż uczy się sam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: spokojny, czysty, szkolny – jedna rzecz naraz
+   IDEA: zeszyt obserwacji: plansza obok "co teraz myśli wąż"
+   PICTURE: plansza gry, obok mapa decyzji 3×3 z głową węża w środku
+   COLOUR and TYPE: biel/grafit, zieleń węża, koral jedzenia, żółty tylko do zaznaczeń; Rubik
+   LAYOUT: plansza | panel; pod spodem wykres; ustawienia schowane */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f5,#0f1513);--card:light-dark(#fff,#161e1b);--ink:light-dark(#16211e,#e6eee9);
+--mute:light-dark(#6b7a75,#8ea39b);--line:light-dark(#e3e8e5,#26322e);--soft:light-dark(#f0f3f1,#1c2622);
+--green:#5bb04a;--red:#ef6a5c;--sel:#f5c242}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wrap{max-width:940px;margin:0 auto;padding:clamp(14px,3vw,32px) max(3vw,12px)}
+h1{font-size:clamp(22px,3vw,28px);line-height:1.1;font-weight:600;margin:0 0 16px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 28px;max-width:62ch}
+h2{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 8px}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:10px;font-size:13px;color:var(--mute)}
+.stats b{color:var(--ink);font-weight:600;font-size:15px;margin-left:4px}
+.board{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#12201c}
+.board canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+button{font:inherit;font-size:13px;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:72px}
+.seg{display:flex;background:var(--soft);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;min-height:30px;padding:0 9px;border-radius:7px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.fps{margin-left:auto;font-size:13px;color:var(--mute)}
+.eye{position:relative;aspect-ratio:1;max-width:200px;margin:0 auto 10px;border-radius:14px;overflow:hidden}
+.eye canvas{position:absolute;inset:0;width:100%;height:100%}
+.next{margin:0 0 8px;padding:6px 10px;border-radius:8px;text-align:center;background:color-mix(in srgb,var(--sel) 22%,transparent);font-size:13px}
+.sense{width:100%;max-width:300px;margin:0 auto 14px;border-collapse:collapse;font-size:13px}
+.sense caption{caption-side:top;text-align:left;font-size:12px;color:var(--mute);padding-bottom:4px}
+.sense td{padding:4px 8px;border-bottom:1px solid var(--line)}
+.sense td:first-child{color:var(--mute)}
+.sense td:last-child{text-align:right;font-weight:500;white-space:nowrap}
+.sense tr.bad td:last-child{color:var(--red)}
+.pm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:300px;margin:0 auto 6px}
+.pc{position:relative;aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--mute);font-size:22px;font-weight:600}
+.pc svg{width:46%;height:auto}
+.pc.mid{background:#12201c}.pc.mid svg{width:100%}
+.pc.cur{outline:3px solid var(--sel);outline-offset:-3px}
+.fd{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--red);opacity:.55;transform:translate(-50%,-50%)}
+.pc.cur .fd{opacity:1;width:11px;height:11px}
+.cap{font-size:13px;color:var(--mute);text-align:center;margin:0 0 20px}
+.qrow{display:grid;grid-template-columns:62px minmax(0,1fr) 40px;gap:10px;align-items:center;padding:4px 8px;border-radius:8px;font-size:13px}
+.qrow.best{background:var(--soft);font-weight:500}
+.qbar{position:relative;height:6px;border-radius:4px;background:var(--soft)}
+.qrow.best .qbar{background:var(--card)}
+.qbar::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--line)}
+.qbar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.qrow .v{text-align:right}
+.upd{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.upd .m{color:var(--mute)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mute);font-size:12px;min-height:26px;display:flex;align-items:center}
+.eq{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:12px;overflow-wrap:anywhere;margin-top:6px}
+.chartcard{margin-top:16px}
+.fig{position:relative;height:130px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.sl{display:grid;grid-template-columns:18px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px}
+.sl small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+input[type=range]{width:100%;accent-color:var(--green);height:22px}
+.sl output{text-align:right}
+label.ck{display:flex;gap:6px;align-items:center;font-size:13px}
+.more{margin-top:16px}
+.setrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:8px 20px;align-items:center}
+.more p{margin:0 0 10px;max-width:60ch}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}.setrow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.fps{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Wąż, który uczy się sam</h1>
+
+<div class="main">
+  <section class="card" aria-label="Gra">
+    <div class="stats">
+      <span>Partia<b id="sEp">0</b></span><span>Wynik<b id="sSc">0</b></span><span>Rekord<b id="sBe">0</b></span><span>Losowość<b id="sEps">100%</b></span>
+    </div>
+    <div class="board"><canvas id="board" width="600" height="600"></canvas></div>
+    <div class="ctrl">
+      <button class="pri" id="bRun">Pauza</button>
+      <button id="bStep">Krok</button>
+      <div class="seg" id="speed" role="group" aria-label="Szybkość">
+        <button data-s="0">Wolno</button><button data-s="1" class="on">Normalnie</button><button data-s="2">Szybko</button><button data-s="3">Turbo</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Co myśli wąż">
+    <h2>Widok węża</h2>
+    <div class="eye"><canvas id="eye" width="500" height="500"></canvas></div>
+    <p class="next" id="nextTxt"></p>
+    <table class="sense"><caption id="sKey"></caption><tbody id="sense"></tbody></table>
+
+    <h2>Ocena ruchów (Q)</h2>
+    <div id="qrows"></div>
+
+    <div class="upd">
+      <div id="updTxt" class="m">Uruchom grę, aby zobaczyć naukę.</div>
+      <details><summary>Pokaż wzór z liczbami</summary>
+        <div class="eq">Q ← Q + α · (nagroda + γ · najlepsze Q w nowym stanie − Q)<br><span id="eqn">—</span></div>
+      </details>
+    </div>
+  </section>
+</div>
+
+<section class="card chartcard">
+  <h2>Wyniki kolejnych partii</h2>
+  <div class="fig"><canvas id="chart"></canvas></div>
+</section>
+
+<div class="more">
+  <section class="card">
+    <h2>Ustawienia</h2>
+    <div class="setrow">
+    <div class="sl"><label for="rA">α</label><input type="range" id="rA" min="0.01" max="1" step="0.01" value="0.1"><output id="oA">0.10</output></div>
+    <div class="sl"><label for="rG">γ</label><input type="range" id="rG" min="0" max="0.99" step="0.01" value="0.9"><output id="oG">0.90</output></div>
+    <div class="sl"><label for="rE">ε</label><input type="range" id="rE" min="0" max="1" step="0.01" value="1"><output id="oE">1.00</output></div>
+    <label class="ck"><input type="checkbox" id="cAuto" checked> Zmniejszaj ε po każdej partii</label>
+    <button id="bReset">Wyczyść wiedzę</button>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+{
+const N=20, NS=288, FRAME=1000/30;
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]], AN=['Prosto','W prawo','W lewo'];
+const SPEEDS=[{every:6,per:1},{every:2,per:1},{every:1,per:1},{every:1,per:300}];
+const $=id=>document.getElementById(id);
+const bc=$('board'), bx=bc.getContext('2d'), cc=$('chart'), cx=cc.getContext('2d');
+let Q=new Float32Array(NS*3), V=new Uint32Array(NS);
+let alpha=.1, gamma=.9, eps=1, autoEps=true;
+let snake, dir, food, score, since, episode=0, best=0, scores=[];
+let running=true, speed=1, tick=0, flash=0, last=null, chartDirty=true;
+const rnd=n=>Math.floor(Math.random()*n);
+
+function reset(){snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir=1;score=0;since=0;placeFood();}
+function placeFood(){do{food={x:rnd(N),y:rnd(N)}}while(snake.some(s=>s.x===food.x&&s.y===food.y));}
+function hit(x,y){return x<0||y<0||x>=N||y>=N||snake.some((s,i)=>i<snake.length-1&&s.x===x&&s.y===y);}
+function stateOf(){
+  const h=snake[0], d=[dir,(dir+1)%4,(dir+3)%4].map(k=>hit(h.x+DIRS[k][0],h.y+DIRS[k][1])?1:0);
+  const fx=food.x<h.x?0:food.x>h.x?1:2, fy=food.y<h.y?0:food.y>h.y?1:2;
+  return {key:(d[0]*4+d[1]*2+d[2])*36+dir*9+fx*3+fy, d, dir, fx, fy};
+}
+const qOf=k=>[Q[k*3],Q[k*3+1],Q[k*3+2]];
+function argmax(q){const m=Math.max(...q),c=[0,1,2].filter(i=>q[i]===m);return c[rnd(c.length)];}
+const absDir=(d,a)=>a===0?d:a===1?(d+1)%4:(d+3)%4;
+
+function step(){
+  if(!plan)decide();
+  const s=stateOf(), {a,explore}=plan;
+  dir=absDir(dir,a);
+  const h=snake[0], nx=h.x+DIRS[dir][0], ny=h.y+DIRS[dir][1];
+  let r=0, dead=hit(nx,ny);
+  if(!dead){
+    snake.unshift({x:nx,y:ny}); since++;
+    if(nx===food.x&&ny===food.y){score++;r=10;since=0;if(snake.length<N*N)placeFood();}
+    else snake.pop();
+    if(since>100+snake.length*4)dead=true;
+  }
+  if(dead)r=-10;
+  const maxNext=dead?0:Math.max(...qOf(stateOf().key));
+  const i=s.key*3+a, old=Q[i];
+  Q[i]=old+alpha*(r+gamma*maxNext-old); V[s.key]++;
+  last={a,explore,r,old,maxNext,neu:Q[i],dead};
+  if(dead){
+    episode++; best=Math.max(best,score); scores.push(score);
+    if(scores.length>2000)scores.shift();
+    if(autoEps){eps=Math.max(0.001,eps*0.97);syncEps();}
+    flash=SPEEDS[speed].per>1?0:6; chartDirty=true; reset();
+  }
+  decide();
+}
+function decide(){const s=stateOf(),explore=Math.random()<eps;plan={explore,a:explore?rnd(3):argmax(qOf(s.key))};}
+
+/* ---- plansza ---- */
+function drawBoard(){
+  const W=bc.width, c=W/N;
+  bx.fillStyle='#12201c';bx.fillRect(0,0,W,W);
+  bx.fillStyle='#ffffff10';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){bx.beginPath();bx.arc(x*c+c/2,y*c+c/2,1.4,0,7);bx.fill();}
+  bx.fillStyle='#ef6a5c';bx.beginPath();bx.arc(food.x*c+c/2,food.y*c+c/2,c*.36,0,7);bx.fill();
+  const L=snake.length;
+  for(let i=L-1;i>=0;i--){
+    const s=snake[i], t=i/Math.max(1,L-1);
+    bx.fillStyle=i===0?'#a6e57c':`hsl(${100-t*10},${48-t*12}%,${54-t*18}%)`;
+    bx.beginPath();bx.roundRect(s.x*c+2,s.y*c+2,c-4,c-4,c*.28);bx.fill();
+  }
+  const h=snake[0],[dx,dy]=DIRS[dir],hx=h.x*c+c/2,hy=h.y*c+c/2;
+  bx.fillStyle='#12201c';
+  for(const g of[-1,1]){bx.beginPath();bx.arc(hx+dx*c*.15-dy*g*c*.18,hy+dy*c*.15+dx*g*c*.18,c*.07,0,7);bx.fill();}
+  // strzałka najlepszego ruchu
+  if(plan){
+    const k=absDir(dir,plan.a),[ax,ay]=DIRS[k],ex=hx+ax*c*1.5,ey=hy+ay*c*1.5;
+    bx.strokeStyle=bx.fillStyle='#f5c242cc';bx.lineWidth=3;bx.lineCap='round';
+    bx.beginPath();bx.moveTo(hx+ax*c*.6,hy+ay*c*.6);bx.lineTo(ex,ey);bx.stroke();
+    bx.beginPath();bx.moveTo(ex+ax*7,ey+ay*7);bx.lineTo(ex-ay*6,ey+ax*6);bx.lineTo(ex+ay*6,ey-ax*6);bx.fill();
+  }
+  if(flash>0){bx.fillStyle=`rgba(239,106,92,${flash/18})`;bx.fillRect(0,0,W,W);flash--;}
+}
+
+/* ---- panel ---- */
+const ROWFY=[0,2,1], COLFX=[0,2,1], POS=['12%','50%','88%'];
+const arrowSVG=(abs,col)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${abs*90} 50 50)"><path d="M50 10 L82 46 H62 V90 H38 V46 H18Z" fill="${col}"/></g></svg>`;
+function headSVG(dir,d){
+  const bars=[[30,5,40,12],[83,30,12,40],[30,83,40,12],[5,30,12,40]];
+  const obs=[dir,(dir+1)%4,(dir+3)%4].map((k,i)=>d[i]?`<rect x="${bars[k][0]}" y="${bars[k][1]}" width="${bars[k][2]}" height="${bars[k][3]}" rx="4" fill="#ef6a5c"/>`:'').join('');
+  return `<svg viewBox="0 0 100 100" aria-label="głowa węża">${obs}<g transform="rotate(${dir*90} 50 50)"><rect x="36" y="64" width="28" height="24" fill="#6aa94f"/><rect x="28" y="28" width="44" height="44" rx="13" fill="#a6e57c"/><circle cx="41" cy="41" r="4.5" fill="#12201c"/><circle cx="59" cy="41" r="4.5" fill="#12201c"/></g></svg>`;
+}
+let prevPm='', prevQ='', prevU='', prevN='', plan=null;
+const ex=$('eye').getContext('2d'), R=2;
+function drawEye(){
+  const W=500, c=W/(2*R+1), h=snake[0], q=qOf(stateOf().key);
+  ex.fillStyle='#12201c';ex.fillRect(0,0,W,W);
+  for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){
+    const x=h.x+i,y=h.y+j,px=(i+R)*c,py=(j+R)*c;
+    if(x<0||y<0||x>=N||y>=N){
+      ex.fillStyle='#3b4844';ex.fillRect(px,py,c,c);
+      ex.save();ex.beginPath();ex.rect(px,py,c,c);ex.clip();ex.strokeStyle='#55635e';ex.lineWidth=4;
+      for(let t=-c;t<c;t+=22){ex.beginPath();ex.moveTo(px+t,py+c);ex.lineTo(px+t+c,py);ex.stroke();}
+      ex.restore();
+    }else{ex.fillStyle='#ffffff18';ex.beginPath();ex.arc(px+c/2,py+c/2,3,0,7);ex.fill();}
+  }
+  const inWin=(x,y)=>Math.abs(x-h.x)<=R&&Math.abs(y-h.y)<=R;
+  snake.forEach((s,i)=>{if(!inWin(s.x,s.y))return;
+    ex.fillStyle=i===0?'#a6e57c':'#5f9e47';
+    ex.beginPath();ex.roundRect((s.x-h.x+R)*c+5,(s.y-h.y+R)*c+5,c-10,c-10,c*.28);ex.fill();});
+  const [dx,dy]=DIRS[dir], hx=R*c+c/2, hy=R*c+c/2;
+  ex.fillStyle='#12201c';
+  for(const g of[-1,1]){ex.beginPath();ex.arc(hx+dx*c*.15-dy*g*c*.18,hy+dy*c*.15+dx*g*c*.18,c*.07,0,7);ex.fill();}
+  if(inWin(food.x,food.y)){ex.fillStyle='#ef6a5c';ex.beginPath();ex.arc((food.x-h.x+R)*c+c/2,(food.y-h.y+R)*c+c/2,c*.32,0,7);ex.fill();}
+  else{ // strzałka w stronę jedzenia przy krawędzi
+    let vx=food.x-h.x, vy=food.y-h.y; const L=Math.hypot(vx,vy); vx/=L; vy/=L;
+    const s=(W/2-26)/Math.max(Math.abs(vx),Math.abs(vy)), ax=W/2+vx*s, ay=W/2+vy*s;
+    ex.fillStyle='#ef6a5c';ex.save();ex.translate(ax,ay);ex.rotate(Math.atan2(vy,vx));
+    ex.beginPath();ex.moveTo(20,0);ex.lineTo(-14,-16);ex.lineTo(-14,16);ex.fill();ex.restore();
+  }
+  const m=Math.max(1e-6,...q.map(Math.abs)), any=q.some(v=>v!==0), b=plan?plan.a:-1;
+  ex.textAlign='center';ex.textBaseline='middle';
+  [0,1,2].forEach(a=>{
+    const k=absDir(dir,a), px=(R+DIRS[k][0])*c, py=(R+DIRS[k][1])*c, v=q[a];
+    ex.fillStyle=!any?'rgba(255,255,255,.08)':v>=0?`rgba(91,176,74,${.25+.55*v/m})`:`rgba(239,106,92,${.25+.55*-v/m})`;
+    ex.fillRect(px+3,py+3,c-6,c-6);
+    if(a===b){ex.strokeStyle='#f5c242';ex.lineWidth=7;ex.strokeRect(px+5,py+5,c-10,c-10);}
+    ex.fillStyle='#000a';ex.fillRect(px+10,py+c/2-24,c-20,48);
+    ex.fillStyle='#fff';ex.font='600 36px Rubik,sans-serif';ex.fillText(v.toFixed(1),px+c/2,py+c/2+2);
+  });
+}
+function drawPanel(){
+  $('sEp').textContent=episode;$('sSc').textContent=score;$('sBe').textContent=best;$('sEps').textContent=Math.round(eps*100)+'%';
+  const cur=stateOf();
+  drawEye();
+  const h=snake[0], what=a=>{const k=absDir(dir,a),x=h.x+DIRS[k][0],y=h.y+DIRS[k][1];
+    return x<0||y<0||x>=N||y>=N?'ściana':cur.d[a]?'własne ciało':'wolne';};
+  const fd=[['wyżej','niżej',''][cur.fy],['w lewo','w prawo',''][cur.fx]].filter(Boolean).join(' i ');
+  const sh=['Przeszkoda prosto','Przeszkoda w prawo','Przeszkoda w lewo'].map((t,a)=>{const w=what(a);return `<tr class="${w==='wolne'?'':'bad'}"><td>${t}</td><td>${w==='wolne'?'nie':'tak ('+w+')'}</td></tr>`;}).join('')
+    +`<tr><td>Kierunek jazdy</td><td>${['↑ w górę','→ w prawo','↓ w dół','← w lewo'][cur.dir]}</td></tr><tr><td>Jedzenie</td><td>${fd}</td></tr>`;
+  if(sh!==prevPm){$('sense').innerHTML=sh;prevPm=sh;$('sKey').textContent=`Stan nr ${cur.key} z ${NS}`;}
+
+  const q=qOf(cur.key), m=Math.max(1e-6,...q.map(Math.abs)), b=plan?plan.a:-1;
+  if(plan){const t=`Następny ruch: <b>${AN[plan.a].toLowerCase()}</b> · ${plan.explore?'losowo':'najlepsza ocena'}`;if(t!==prevN){prevN=t;$('nextTxt').innerHTML=t;}}
+  const qh=q.map((v,i)=>{const w=Math.abs(v)/m*50;
+    return `<div class="qrow${i===b?' best':''}"><span>${AN[i]}</span><div class="qbar"><i style="${v>=0?'left:50%':'right:50%'};width:${w}%;background:${v>=0?'var(--green)':'var(--red)'}"></i></div><span class="v">${v.toFixed(1)}</span></div>`;}).join('');
+  if(qh!==prevQ){$('qrows').innerHTML=qh;prevQ=qh;}
+
+  if(last){
+    const L=last, f=x=>x.toFixed(2);
+    const u=`Ostatni ruch: <b>${AN[L.a].toLowerCase()}</b> (${L.explore?'losowo':'najlepsza ocena'}), nagroda <b>${L.r>0?'+':''}${L.r}</b>. Ocena zmieniła się z ${f(L.old)} na <b>${f(L.neu)}</b>.`;
+    if(u!==prevU){prevU=u;$('updTxt').innerHTML=u;$('updTxt').className='';
+      $('eqn').textContent=`${f(L.old)} + ${alpha.toFixed(2)} · (${L.r} + ${gamma.toFixed(2)} · ${f(L.maxNext)} − ${f(L.old)}) = ${f(L.neu)}${L.dead?'   (koniec gry, więc przyszłość = 0)':''}`;}
+  }
+}
+
+/* ---- wykres ---- */
+function drawChart(){
+  const r=window.devicePixelRatio||1, W=cc.clientWidth, H=cc.clientHeight;
+  if(!W)return; cc.width=W*r;cc.height=H*r;cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,W,H);
+  const mute=getComputedStyle(document.body).getPropertyValue('--mute').trim()||'#888';
+  const n=Math.min(scores.length,200), sc=scores.slice(-n), mx=Math.max(5,...sc);
+  const pl=26,pb=18,pw=W-pl,ph=H-pb-6;
+  cx.font='12px Rubik,sans-serif';cx.fillStyle=mute;cx.textAlign='right';cx.textBaseline='middle';
+  cx.fillText(mx,pl-8,6);cx.fillText(0,pl-8,6+ph);
+  cx.textAlign='left';cx.textBaseline='top';
+  if(!n){cx.fillText('Tu pojawią się wyniki po pierwszej partii.',pl,ph/2);return;}
+  cx.fillText(`partie ${episode-n+1}–${episode}`,pl,H-pb+4);
+  const bw=pw/Math.max(n,40);
+  cx.fillStyle='rgba(91,176,74,.28)';
+  sc.forEach((v,i)=>{const h=v/mx*ph;cx.fillRect(pl+i*bw,6+ph-h,Math.max(1,bw-1),h);});
+  const off=scores.length-n;
+  cx.strokeStyle='#3f8f32';cx.lineWidth=2.5;cx.lineJoin='round';cx.beginPath();
+  sc.forEach((_,i)=>{const a=scores.slice(Math.max(0,off+i-19),off+i+1),v=a.reduce((p,q)=>p+q,0)/a.length,x=pl+i*bw+bw/2,y=6+ph-v/mx*ph;i?cx.lineTo(x,y):cx.moveTo(x,y);});
+  cx.stroke();
+}
+const ro=new ResizeObserver(()=>{chartDirty=true;});ro.observe(cc);
+
+/* ---- sterowanie ---- */
+function syncEps(){$('rE').value=eps;$('oE').textContent=eps.toFixed(2);}
+$('rA').oninput=e=>{alpha=+e.target.value;$('oA').textContent=alpha.toFixed(2);};
+$('rG').oninput=e=>{gamma=+e.target.value;$('oG').textContent=gamma.toFixed(2);};
+$('rE').oninput=e=>{eps=+e.target.value;$('oE').textContent=eps.toFixed(2);};
+$('cAuto').onchange=e=>{autoEps=e.target.checked;};
+const bRun=$('bRun');
+function setRun(v){running=v;bRun.textContent=v?'Pauza':'Start';}
+bRun.onclick=()=>setRun(!running);
+$('bStep').onclick=()=>{setRun(false);step();};
+$('bReset').onclick=()=>{Q=new Float32Array(NS*3);V=new Uint32Array(NS);episode=0;best=0;scores=[];eps=1;syncEps();last=null;prevU='';
+  $('updTxt').textContent='Uruchom grę, aby zobaczyć naukę.';$('updTxt').className='m';$('eqn').textContent='—';chartDirty=true;reset();decide();};
+document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{
+  speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!['BUTTON','INPUT','SUMMARY'].includes(e.target.tagName)){e.preventDefault();setRun(!running);}});
+
+/* ---- pętla 30 fps ---- */
+let lastF=0, fc=0, fpsT=performance.now(), kc=0;
+function frame(){
+  if(running){tick++;const sp=SPEEDS[speed];if(tick%sp.every===0)for(let i=0;i<sp.per;i++)step();}
+  drawBoard();drawPanel();
+  if(chartDirty){drawChart();chartDirty=false;}
+}
+function loop(t){
+  requestAnimationFrame(loop);
+  const el=t-lastF; if(el<FRAME-1)return;
+  lastF=t-(el%FRAME);
+  frame();
+}
+reset();decide();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
