@@ -84,7 +84,6 @@ label.ck{display:flex;gap:6px;align-items:center;font-size:13px}
 </head>
 <body>
 <div class="wrap">
-<h1>Wąż, który uczy się sam</h1>
 
 <div class="main">
   <section class="card" aria-label="Gra">
@@ -93,7 +92,7 @@ label.ck{display:flex;gap:6px;align-items:center;font-size:13px}
     </div>
     <div class="board"><canvas id="board" width="600" height="600"></canvas></div>
     <div class="ctrl">
-      <button class="pri" id="bRun">Pauza</button>
+      <button class="pri" id="bRun">Start</button>
       <button id="bStep">Krok</button>
       <div class="seg" id="speed" role="group" aria-label="Szybkość">
         <button data-s="0">Wolno</button><button data-s="1" class="on">Normalnie</button><button data-s="2">Szybko</button><button data-s="3">Turbo</button>
@@ -148,7 +147,7 @@ const bc=$('board'), bx=bc.getContext('2d'), cc=$('chart'), cx=cc.getContext('2d
 let Q=new Float32Array(NS*3), V=new Uint32Array(NS);
 let alpha=.1, gamma=.9, eps=1, autoEps=true;
 let snake, dir, food, score, since, episode=0, best=0, scores=[];
-let running=true, speed=1, tick=0, flash=0, last=null, chartDirty=true;
+let running=false, speed=1, tick=0, flash=0, last=null, chartDirty=true;
 const rnd=n=>Math.floor(Math.random()*n);
 
 function reset(){snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir=1;score=0;since=0;placeFood();}
