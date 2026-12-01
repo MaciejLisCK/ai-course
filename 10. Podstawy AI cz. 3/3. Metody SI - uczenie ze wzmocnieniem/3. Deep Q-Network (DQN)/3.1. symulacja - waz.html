@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wąż z siecią neuronową (DQN)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: spokojny, czysty, szkolny – jedna rzecz naraz
+   IDEA: ten sam zeszyt obserwacji co przy Q-learningu, ale zamiast tablicy wąż ma "mózg": widok 7×7 → sieć → 3 oceny
+   PICTURE: plansza gry, obok to, co widzi sieć (okno 7×7 obrócone głową w górę) i sama sieć z zapalonymi neuronami
+   COLOUR and TYPE: biel/grafit, zieleń węża, koral jedzenia, żółty do zaznaczeń; Rubik
+   LAYOUT: plansza | panel; pod spodem wykres; ustawienia na dole */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f5,#0f1513);--card:light-dark(#fff,#161e1b);--ink:light-dark(#16211e,#e6eee9);
+--mute:light-dark(#6b7a75,#8ea39b);--line:light-dark(#e3e8e5,#26322e);--soft:light-dark(#f0f3f1,#1c2622);
+--green:#5bb04a;--red:#ef6a5c;--sel:#f5c242}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wrap{max-width:940px;margin:0 auto;padding:clamp(14px,3vw,32px) max(3vw,12px)}
+h2{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 8px}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:10px;font-size:13px;color:var(--mute)}
+.stats b{color:var(--ink);font-weight:600;font-size:15px;margin-left:4px}
+.board{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#12201c}
+.board canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+button{font:inherit;font-size:13px;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:72px}
+.seg{display:flex;background:var(--soft);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;min-height:30px;padding:0 9px;border-radius:7px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.eye{position:relative;aspect-ratio:1;max-width:200px;margin:0 auto 6px;border-radius:14px;overflow:hidden}
+.eye canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:12px;color:var(--mute);text-align:center;margin:0 auto 10px;max-width:300px}
+.next{margin:0 0 14px;padding:6px 10px;border-radius:8px;text-align:center;background:color-mix(in srgb,var(--sel) 22%,transparent);font-size:13px}
+.net{position:relative;height:270px;margin:0 0 12px}
+.net canvas{position:absolute;inset:0;width:100%;height:100%}
+.nl{margin:0 0 16px;font-size:12px;color:var(--mute);line-height:1.45}
+.nl dt{color:var(--ink);font-weight:500;margin-top:6px}
+.nl dd{margin:0}
+.nl .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 2px;vertical-align:-1px}
+.qrow{display:grid;grid-template-columns:62px minmax(0,1fr) 40px;gap:10px;align-items:center;padding:4px 8px;border-radius:8px;font-size:13px}
+.qrow.best{background:var(--soft);font-weight:500}
+.qbar{position:relative;height:6px;border-radius:4px;background:var(--soft)}
+.qrow.best .qbar{background:var(--card)}
+.qbar::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--line)}
+.qbar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.qrow .v{text-align:right}
+.upd{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.upd .m,.upd .mem{color:var(--mute)}
+.upd .mem{margin-top:4px}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mute);font-size:12px;min-height:26px;display:flex;align-items:center}
+.eq{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:12px;overflow-wrap:anywhere;margin-top:6px}
+.chartcard{margin-top:16px}
+.fig{position:relative;height:150px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.sl{display:grid;grid-template-columns:auto minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--green);height:22px}
+.sl output{text-align:right}
+label.ck{display:flex;gap:6px;align-items:center;font-size:13px}
+label.ck input{accent-color:var(--green)}
+.more{margin-top:16px}
+.setrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 20px;align-items:center}
+.setrow+.setrow{margin-top:10px}
+.hint{font-size:12px;color:var(--mute);margin:10px 0 0}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}.setrow{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="main">
+  <section class="card" aria-label="Gra">
+    <div class="stats">
+      <span>Partia<b id="sEp">0</b></span><span>Wynik<b id="sSc">0</b></span><span>Rekord<b id="sBe">0</b></span><span>Losowość<b id="sEps">100%</b></span>
+    </div>
+    <div class="board"><canvas id="board" width="600" height="600"></canvas></div>
+    <div class="ctrl">
+      <button class="pri" id="bRun">Start</button>
+      <button id="bStep">Krok</button>
+      <div class="seg" id="speed" role="group" aria-label="Szybkość">
+        <button data-s="0">Wolno</button><button data-s="1" class="on">Normalnie</button><button data-s="2">Szybko</button><button data-s="3">Turbo</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Co widzi i myśli wąż">
+    <h2>Widok 7×7</h2>
+    <div class="eye"><canvas id="eye" width="500" height="500"></canvas></div>
+    <p class="next" id="nextTxt"></p>
+
+    <h2>Sieć: 62 → 64 → 3</h2>
+    <div class="net"><canvas id="net"></canvas></div>
+
+    <h2>Q</h2>
+    <div id="qrows"></div>
+
+    <div class="upd">
+      <div id="updTxt" class="m">—</div>
+      <div id="memTxt" class="mem"></div>
+      <details><summary>Wzór</summary>
+        <div class="eq">cel = r + γ · Q<sub>docelowa</sub>(s′, argmax Q(s′))<br>błąd = (cel − Q(s, a))²<br><span id="eqn">—</span></div>
+      </details>
+    </div>
+  </section>
+</div>
+
+<section class="card chartcard">
+  <h2>Wyniki kolejnych partii</h2>
+  <div class="fig"><canvas id="chart"></canvas></div>
+</section>
+
+<div class="more">
+  <section class="card">
+    <h2>Ustawienia</h2>
+    <div class="setrow">
+      <div class="sl"><label for="rA">tempo</label><input type="range" id="rA" min="0.0002" max="0.01" step="0.0002" value="0.001"><output id="oA">0.001</output></div>
+      <div class="sl"><label for="rG">γ</label><input type="range" id="rG" min="0" max="0.99" step="0.01" value="0.95"><output id="oG">0.95</output></div>
+      <div class="sl"><label for="rE">ε</label><input type="range" id="rE" min="0" max="1" step="0.01" value="1"><output id="oE">1.00</output></div>
+    </div>
+    <div class="setrow">
+      <label class="ck"><input type="checkbox" id="cAuto" checked> Zmniejszaj ε po każdej partii</label>
+      <label class="ck"><input type="checkbox" id="cRep" checked> Bufor doświadczeń</label>
+      <label class="ck"><input type="checkbox" id="cTgt" checked> Sieć docelowa</label>
+      <label class="ck"><input type="checkbox" id="cRock"> Kamienie na planszy</label>
+      <button id="bReset">Wyczyść wiedzę</button>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+// ===== Mała sieć neuronowa (MLP) + DQN, bez bibliotek =====
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function makeNet(sizes){
+  const L=[];
+  for(let i=1;i<sizes.length;i++){
+    const n=sizes[i-1],m=sizes[i],s=Math.sqrt(2/n),W=new Float32Array(n*m);
+    for(let k=0;k<W.length;k++)W[k]=randn()*s*(i===sizes.length-1?.3:1);
+    L.push({n,m,W,b:new Float32Array(m),gW:new Float32Array(n*m),gb:new Float32Array(m),
+      mW:new Float32Array(n*m),vW:new Float32Array(n*m),mb:new Float32Array(m),vb:new Float32Array(m),a:new Float32Array(m),d:new Float32Array(m)});
+  }
+  return {sizes,L,t:0,nW:L.reduce((s,l)=>s+l.W.length+l.b.length,0)};
+}
+function forward(net,x){
+  let a=x;const L=net.L,last=L.length-1;
+  for(let li=0;li<=last;li++){
+    const {n,m,W,b,a:o}=L[li];
+    for(let j=0;j<m;j++){let s=b[j];const off=j*n;for(let i=0;i<n;i++)s+=W[off+i]*a[i];o[j]=li<last&&s<0?0:s;}
+    a=o;
+  }
+  return a;
+}
+function copyNet(dst,src){dst.L.forEach((l,i)=>{l.W.set(src.L[i].W);l.b.set(src.L[i].b);});}
+// gradient dla jednej próbki: tylko wyjście k dostaje błąd g (dL/dq)
+function backward(net,x,k,g){
+  const L=net.L,last=L.length-1;
+  L[last].d.fill(0);L[last].d[k]=g;
+  for(let li=last;li>=0;li--){
+    const l=L[li],{n,m,W,gW,gb,d}=l,ain=li?L[li-1].a:x;
+    for(let j=0;j<m;j++){const dj=d[j];if(!dj)continue;gb[j]+=dj;const off=j*n;for(let i=0;i<n;i++)gW[off+i]+=dj*ain[i];}
+    if(li){const p=L[li-1],pd=p.d,pa=p.a;
+      for(let i=0;i<n;i++){if(pa[i]<=0){pd[i]=0;continue;}let s=0;for(let j=0;j<m;j++)s+=W[j*n+i]*d[j];pd[i]=s;}}
+  }
+}
+function adam(net,lr){
+  net.t++;const b1=.9,b2=.999,c1=1-Math.pow(b1,net.t),c2=1-Math.pow(b2,net.t);
+  for(const l of net.L){
+    for(const [P,G,M,V] of [[l.W,l.gW,l.mW,l.vW],[l.b,l.gb,l.mb,l.vb]])
+      for(let i=0;i<P.length;i++){const g=G[i];M[i]=b1*M[i]+(1-b1)*g;V[i]=b2*V[i]+(1-b2)*g*g;P[i]-=lr*(M[i]/c1)/(Math.sqrt(V[i]/c2)+1e-8);G[i]=0;}
+  }
+}
+function makeDQN(nin,nh,nout,cfg){
+  const ag={nin,nout,cfg:Object.assign({lr:.001,gamma:.9,batch:32,cap:20000,sync:500,trainEvery:1,replay:true,target:true,double:true},cfg)};
+  ag.net=makeNet([nin,...nh,nout]);ag.tgt=makeNet([nin,...nh,nout]);copyNet(ag.tgt,ag.net);
+  const c=ag.cfg.cap;ag.S=new Float32Array(c*nin);ag.S2=new Float32Array(c*nin);ag.A=new Uint8Array(c);ag.R=new Float32Array(c);ag.D=new Uint8Array(c);
+  ag.size=0;ag.pos=0;ag.steps=0;ag.sinceSync=0;ag.loss=0;ag.lastBatch=0;
+  ag.x=new Float32Array(nin);ag.x2=new Float32Array(nin);
+  return ag;
+}
+function qValues(ag,s){return Array.from(forward(ag.net,s));}
+function remember(ag,s,a,r,s2,done){
+  const p=ag.pos,n=ag.nin;ag.S.set(s,p*n);ag.S2.set(s2,p*n);ag.A[p]=a;ag.R[p]=r;ag.D[p]=done?1:0;
+  ag.pos=(p+1)%ag.cfg.cap;ag.size=Math.min(ag.size+1,ag.cfg.cap);ag.last=p;
+}
+// jeden krok nauki: paczka losowych wspomnień (albo tylko ostatnie, gdy bufor wyłączony)
+function learn(ag){
+  const c=ag.cfg,n=ag.nin;ag.steps++;
+  if(ag.steps%c.trainEvery)return false;
+  const B=c.replay?c.batch:1;if(c.replay&&ag.size<Math.max(B,200))return false;
+  const tn=c.target?ag.tgt:ag.net;let loss=0;
+  for(let b=0;b<B;b++){
+    const k=c.replay?(Math.random()*ag.size)|0:ag.last;
+    for(let i=0;i<n;i++){ag.x[i]=ag.S[k*n+i];ag.x2[i]=ag.S2[k*n+i];}
+    let y=ag.R[k];
+    if(!ag.D[k]){
+      // Double DQN: sieć ucząca się wybiera najlepszy ruch, sieć docelowa go ocenia (mniej przeszacowań)
+      let b=0;if(c.double&&c.target){const qo=forward(ag.net,ag.x2);for(let a=1;a<ag.nout;a++)if(qo[a]>qo[b])b=a;}
+      const q2=forward(tn,ag.x2);if(!(c.double&&c.target))for(let a=1;a<ag.nout;a++)if(q2[a]>q2[b])b=a;
+      y+=c.gamma*q2[b];}
+    const q=forward(ag.net,ag.x),e=q[ag.A[k]]-y;loss+=e*e;
+    backward(ag.net,ag.x,ag.A[k],Math.max(-1,Math.min(1,e))/B);
+  }
+  adam(ag.net,c.lr);ag.loss=ag.loss?ag.loss*.98+.02*loss/B:loss/B;ag.lastBatch=B;
+  if(c.target&&++ag.sinceSync>=c.sync){copyNet(ag.tgt,ag.net);ag.sinceSync=0;ag.syncs=(ag.syncs||0)+1;}
+  return true;
+}
+function argmaxArr(q){let b=0;for(let i=1;i<q.length;i++)if(q[i]>q[b])b=i;return b;}
+// ===== Gra w węża (bez DOM) =====
+const N=20, VR=3, VS=2*VR+1, NIN=VS*VS+6+7;
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
+const rnd=n=>Math.floor(Math.random()*n);
+const absDir=(d,a)=>a===0?d:a===1?(d+1)%4:(d+3)%4;
+const opts={rocks:false};
+function newGame(){const g={rocks:[]};resetGame(g);return g;}
+function resetGame(g){
+  g.snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];g.dir=1;g.score=0;g.since=0;g.steps=0;
+  g.rocks=[];if(opts.rocks){let k=0;while(g.rocks.length<14&&k++<500){const x=rnd(N),y=rnd(N);if(Math.abs(y-10)<=1&&x>=6&&x<=14)continue;if(!g.rocks.some(r=>r.x===x&&r.y===y))g.rocks.push({x,y});}}
+  placeFood(g);
+}
+function placeFood(g){do{g.food={x:rnd(N),y:rnd(N)}}while(g.snake.some(s=>s.x===g.food.x&&s.y===g.food.y)||g.rocks.some(r=>r.x===g.food.x&&r.y===g.food.y));}
+function wall(x,y){return x<0||y<0||x>=N||y>=N;}
+function hit(g,x,y){return wall(x,y)||g.snake.some((s,i)=>i<g.snake.length-1&&s.x===x&&s.y===y)||g.rocks.some(r=>r.x===x&&r.y===y);}
+// wejście sieci: okno 7×7 obrócone tak, by głowa zawsze patrzyła "w górę" + kierunek do jedzenia
+function feats(g,out){
+  const h=g.snake[0],[fx,fy]=DIRS[g.dir],[rx,ry]=DIRS[(g.dir+1)%4];let k=0;
+  for(let j=-VR;j<=VR;j++)for(let i=-VR;i<=VR;i++){ // j<0 = przed głową, i>0 = po prawej
+    const x=h.x+i*rx-j*fx, y=h.y+i*ry-j*fy;
+    out[k++]=(i||j)&&hit(g,x,y)?1:0;
+  }
+  const dx=g.food.x-h.x,dy=g.food.y-h.y,fo=dx*fx+dy*fy,so=dx*rx+dy*ry;
+  out[k++]=fo>0?1:0;out[k++]=fo<0?1:0;out[k++]=so>0?1:0;out[k++]=so<0?1:0;out[k++]=fo/N;out[k++]=so/N;
+  // "przestrzeń": dla każdego ruchu – ile wolnych pól zostanie i czy da się dojść do własnego ogona
+  const sp=space(g);for(let a=0;a<3;a++){out[k++]=sp.area[a];out[k++]=sp.tail[a];}
+  out[k++]=g.snake.length/(N*N);
+  return out;
+}
+function gStep(g,a){
+  g.dir=absDir(g.dir,a);g.steps++;
+  const h=g.snake[0],nx=h.x+DIRS[g.dir][0],ny=h.y+DIRS[g.dir][1];
+  let r=0,dead=hit(g,nx,ny);
+  if(!dead){
+    g.snake.unshift({x:nx,y:ny});g.since++;
+    if(nx===g.food.x&&ny===g.food.y){g.score++;r=10;g.since=0;if(g.snake.length<N*N-g.rocks.length)placeFood(g);}
+    else g.snake.pop();
+    if(g.since>100+g.snake.length*4)dead=true;
+  }
+  if(dead)r=-10;
+  return {r,dead};
+}
+
+// flood fill z pola, na które wejdzie głowa: ile wolnych pól jest osiągalnych i czy da się dojść do ogona
+const occ=new Int32Array(N*N), seen=new Int32Array(N*N), qx=new Int32Array(N*N);let oStamp=0, sStamp=0;
+function space(g){
+  const sn=g.snake,L=sn.length,tl=sn[L-1],ti=tl.y*N+tl.x,h=sn[0];oStamp++;
+  for(let i=0;i<L-1;i++)occ[sn[i].y*N+sn[i].x]=oStamp;for(const r of g.rocks)occ[r.y*N+r.x]=oStamp;
+  const free=Math.max(1,N*N-L-g.rocks.length),area=[0,0,0],tail=[0,0,0];
+  for(let a=0;a<3;a++){
+    const d=absDir(g.dir,a),x=h.x+DIRS[d][0],y=h.y+DIRS[d][1];
+    if(wall(x,y)||occ[y*N+x]===oStamp)continue;
+    const m=++sStamp;let n=0,qh=0,qt=0,t=0;seen[y*N+x]=m;qx[qt++]=y*N+x;
+    while(qh<qt){const c=qx[qh++],cx=c%N,cy=(c/N)|0;n++;if(c===ti)t=1;
+      for(let k=0;k<4;k++){const X=cx+DIRS[k][0],Y=cy+DIRS[k][1];if(X<0||Y<0||X>=N||Y>=N)continue;const j=Y*N+X;
+        if(seen[j]===m||occ[j]===oStamp)continue;seen[j]=m;qx[qt++]=j;}}
+    area[a]=Math.min(1,n/free);tail[a]=t;
+  }
+  return {area,tail};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { opts, newGame, resetGame, gStep, feats, makeDQN, forward, remember, learn, argmaxArr, NIN, N };
+
+{
+// ===== Interfejs =====
+const AN = ['Prosto', 'W prawo', 'W lewo'], NH = 64, CAP = 20000;
+const SPEEDS = [{ every: 6, per: 1 }, { every: 2, per: 1 }, { every: 1, per: 1 }, { every: 1, per: 400 }];
+const FRAME = 1000 / 30;
+const $ = id => document.getElementById(id);
+const bc = $('board'), bx = bc.getContext('2d'), cc = $('chart'), cx = cc.getContext('2d'), ex = $('eye').getContext('2d'), nc = $('net'), nx = nc.getContext('2d');
+// zmienne CSS z light-dark() trzeba zamienić na zwykły kolor, zanim trafią do canvasa
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+const css = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+const S = new Float32Array(NIN), S2 = new Float32Array(NIN), TS = new Float32Array(NIN);
+let ag, g = newGame(), eps = 1, autoEps = true, lr = .001, gamma = .95, replay = true, target = true;
+let episode = 0, best = 0, scores = [];
+let running = false, speed = 1, tick = 0, flash = 0, last = null, chartDirty = true, plan = null;
+function newAgent() {
+  ag = makeDQN(NIN, [NH], 3, { lr, gamma, batch: 32, cap: CAP, sync: 500, trainEvery: 1, replay, target });
+}
+function decide() {
+  const q = Array.from(forward(ag.net, feats(g, S))), explore = Math.random() < eps;
+  plan = { explore, a: explore ? rnd(3) : argmaxArr(q), q };
+}
+function step(detail) {
+  if (!plan) decide();
+  feats(g, S); const { a, explore, q } = plan, old = q[a];
+  const { r, dead } = gStep(g, a);
+  feats(g, S2); remember(ag, S, a, r, S2, dead); const did = learn(ag);
+  if (detail) {
+    let nb = 0; if (!dead) nb = Math.max(...forward(ag.cfg.target ? ag.tgt : ag.net, S2));
+    last = { a, explore, r, old, nb, y: r + (dead ? 0 : ag.cfg.gamma * nb), neu: forward(ag.net, S)[a], dead, did };
+  }
+  if (dead) {
+    episode++; best = Math.max(best, g.score); scores.push(g.score);
+    if (scores.length > 2000) scores.shift();
+    if (autoEps) { eps = Math.max(0.001, eps * 0.97); syncEps(); }
+    flash = detail ? 6 : 0; chartDirty = true; resetGame(g);
+  }
+  decide();
+}
+
+/* ---- plansza ---- */
+function drawBoard() {
+  const W = bc.width, c = W / N;
+  bx.fillStyle = '#12201c'; bx.fillRect(0, 0, W, W);
+  bx.fillStyle = '#ffffff10';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { bx.beginPath(); bx.arc(x * c + c / 2, y * c + c / 2, 1.4, 0, 7); bx.fill(); }
+  for (const r of g.rocks) { bx.fillStyle = '#7d8a86'; bx.beginPath(); bx.roundRect(r.x * c + 3, r.y * c + 3, c - 6, c - 6, c * .35); bx.fill(); bx.fillStyle = '#ffffff22'; bx.beginPath(); bx.arc(r.x * c + c * .38, r.y * c + c * .36, c * .12, 0, 7); bx.fill(); }
+  bx.fillStyle = '#ef6a5c'; bx.beginPath(); bx.arc(g.food.x * c + c / 2, g.food.y * c + c / 2, c * .36, 0, 7); bx.fill();
+  const sn = g.snake, L = sn.length;
+  for (let i = L - 1; i >= 0; i--) {
+    const s = sn[i], t = i / Math.max(1, L - 1);
+    bx.fillStyle = i === 0 ? '#a6e57c' : `hsl(${100 - t * 10},${48 - t * 12}%,${54 - t * 18}%)`;
+    bx.beginPath(); bx.roundRect(s.x * c + 2, s.y * c + 2, c - 4, c - 4, c * .28); bx.fill();
+  }
+  const h = sn[0], [dx, dy] = DIRS[g.dir], hx = h.x * c + c / 2, hy = h.y * c + c / 2;
+  // ramka okna 7×7, które widzi sieć
+  bx.strokeStyle = '#f5c24255'; bx.lineWidth = 2; bx.setLineDash([6, 5]);
+  bx.strokeRect((h.x - VR) * c + 1, (h.y - VR) * c + 1, VS * c - 2, VS * c - 2); bx.setLineDash([]);
+  bx.fillStyle = '#12201c';
+  for (const s of [-1, 1]) { bx.beginPath(); bx.arc(hx + dx * c * .15 - dy * s * c * .18, hy + dy * c * .15 + dx * s * c * .18, c * .07, 0, 7); bx.fill(); }
+  if (plan) {
+    const k = absDir(g.dir, plan.a), [ax, ay] = DIRS[k], ex2 = hx + ax * c * 1.5, ey = hy + ay * c * 1.5;
+    bx.strokeStyle = bx.fillStyle = '#f5c242cc'; bx.lineWidth = 3; bx.lineCap = 'round';
+    bx.beginPath(); bx.moveTo(hx + ax * c * .6, hy + ay * c * .6); bx.lineTo(ex2, ey); bx.stroke();
+    bx.beginPath(); bx.moveTo(ex2 + ax * 7, ey + ay * 7); bx.lineTo(ex2 - ay * 6, ey + ax * 6); bx.lineTo(ex2 + ay * 6, ey - ax * 6); bx.fill();
+  }
+  if (flash > 0) { bx.fillStyle = `rgba(239,106,92,${flash / 18})`; bx.fillRect(0, 0, W, W); flash--; }
+}
+
+/* ---- widok sieci: okno 7×7 w układzie węża (głowa w górę) ---- */
+function drawEye() {
+  const W = 500, c = W / VS, h = g.snake[0], [fx, fy] = DIRS[g.dir], [rx, ry] = DIRS[(g.dir + 1) % 4], f = feats(g, TS);
+  ex.fillStyle = '#12201c'; ex.fillRect(0, 0, W, W);
+  for (let j = -VR; j <= VR; j++) for (let i = -VR; i <= VR; i++) {
+    const x = h.x + i * rx - j * fx, y = h.y + i * ry - j * fy, px = (i + VR) * c, py = (j + VR) * c;
+    if (!i && !j) continue;
+    if (!f[(j + VR) * VS + i + VR]) { ex.fillStyle = '#ffffff18'; ex.beginPath(); ex.arc(px + c / 2, py + c / 2, 3, 0, 7); ex.fill(); continue; }
+    if (wall(x, y)) {
+      ex.fillStyle = '#3b4844'; ex.fillRect(px, py, c, c);
+      ex.save(); ex.beginPath(); ex.rect(px, py, c, c); ex.clip(); ex.strokeStyle = '#55635e'; ex.lineWidth = 4;
+      for (let t = -c; t < c; t += 22) { ex.beginPath(); ex.moveTo(px + t, py + c); ex.lineTo(px + t + c, py); ex.stroke(); }
+      ex.restore();
+    } else {
+      ex.fillStyle = g.rocks.some(r => r.x === x && r.y === y) ? '#7d8a86' : '#5f9e47';
+      ex.beginPath(); ex.roundRect(px + 5, py + 5, c - 10, c - 10, c * .28); ex.fill();
+    }
+  }
+  const hc = VR * c;
+  ex.fillStyle = '#a6e57c'; ex.beginPath(); ex.roundRect(hc + 5, hc + 5, c - 10, c - 10, c * .28); ex.fill();
+  ex.fillStyle = '#12201c'; for (const s of [-1, 1]) { ex.beginPath(); ex.arc(hc + c / 2 + s * c * .18, hc + c / 2 - c * .15, c * .07, 0, 7); ex.fill(); }
+  // jedzenie w układzie węża: fo = do przodu, so = w prawo
+  const dx = g.food.x - h.x, dy = g.food.y - h.y, fo = dx * fx + dy * fy, so = dx * rx + dy * ry;
+  if (Math.abs(fo) <= VR && Math.abs(so) <= VR) { ex.fillStyle = '#ef6a5c'; ex.beginPath(); ex.arc((so + VR) * c + c / 2, (VR - fo) * c + c / 2, c * .32, 0, 7); ex.fill(); }
+  else {
+    let vx = so, vy = -fo; const L = Math.hypot(vx, vy); vx /= L; vy /= L;
+    const s = (W / 2 - 26) / Math.max(Math.abs(vx), Math.abs(vy)), ax = W / 2 + vx * s, ay = W / 2 + vy * s;
+    ex.fillStyle = '#ef6a5c'; ex.save(); ex.translate(ax, ay); ex.rotate(Math.atan2(vy, vx));
+    ex.beginPath(); ex.moveTo(20, 0); ex.lineTo(-14, -16); ex.lineTo(-14, 16); ex.fill(); ex.restore();
+  }
+  const q = plan ? plan.q : [0, 0, 0], m = Math.max(1e-6, ...q.map(Math.abs)), b = plan ? plan.a : -1;
+  const cellOf = [[VR, VR - 1], [VR + 1, VR], [VR - 1, VR]]; // prosto = w górę, w prawo, w lewo
+  ex.textAlign = 'center'; ex.textBaseline = 'middle';
+  [0, 1, 2].forEach(a => {
+    const px = cellOf[a][0] * c, py = cellOf[a][1] * c, v = q[a];
+    ex.fillStyle = v >= 0 ? `rgba(91,176,74,${.25 + .55 * v / m})` : `rgba(239,106,92,${.25 + .55 * -v / m})`;
+    ex.fillRect(px + 3, py + 3, c - 6, c - 6);
+    if (a === b) { ex.strokeStyle = '#f5c242'; ex.lineWidth = 7; ex.strokeRect(px + 5, py + 5, c - 10, c - 10); }
+    ex.fillStyle = '#000a'; ex.fillRect(px + 6, py + c / 2 - 22, c - 12, 44);
+    ex.fillStyle = '#fff'; ex.font = '600 30px Rubik,sans-serif'; ex.fillText(v.toFixed(1), px + c / 2, py + c / 2 + 2);
+  });
+}
+
+/* ---- sieć: wejścia (w grupach) → 64 neurony → 3 oceny; najechanie na neuron pokazuje jego wagi ---- */
+let hoverN = -1, netGeo = null;
+function pickNeuron(e) {
+  if (!netGeo) return; const r = nc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let b = -1, bd = 1e9; netGeo.hid.forEach(([hx, hy], j) => { const d = (hx - x) ** 2 + (hy - y) ** 2; if (d < bd) { bd = d; b = j; } });
+  hoverN = bd < 100 ? b : -1;
+}
+nc.addEventListener('pointermove', pickNeuron);
+nc.addEventListener('pointerdown', pickNeuron);
+nc.addEventListener('pointerleave', () => hoverN = -1);
+function drawNet() {
+  const r = window.devicePixelRatio || 1, W = nc.clientWidth, H = nc.clientHeight; if (!W) return;
+  if (nc.width !== Math.round(W * r) || nc.height !== Math.round(H * r)) { nc.width = Math.round(W * r); nc.height = Math.round(H * r); }
+  nx.setTransform(r, 0, 0, r, 0, 0); nx.clearRect(0, 0, W, H);
+  const mute = css('--mute'), soft = css('--line'), ink = css('--ink'), card = css('--card');
+  const x = feats(g, TS); forward(ag.net, x);
+  const L1 = ag.net.L[0], L2 = ag.net.L[1], hA = L1.a, out = L2.a, hv = hoverN;
+  const G = '91,176,74', Rd = '239,106,92', Y = '245,194,66';
+  const rgba = (c, a) => `rgba(${c},${Math.max(0, Math.min(1, a))})`;
+  nx.font = '11px Rubik,sans-serif'; nx.textBaseline = 'middle';
+
+  // --- wejścia: pozycje (do linii) ---
+  const cs = Math.min(13, (H - 76) / 13.5), gx = 4, gy = 16, P = new Array(NIN);
+  for (let i = 0; i < 49; i++) P[i] = [gx + (i % 7) * cs + cs / 2, gy + Math.floor(i / 7) * cs + cs / 2];
+  const fy = gy + 7 * cs + 24, fcx = gx + 3.5 * cs;            // jedzenie: krzyż wokół kropki
+  P[49] = [fcx, fy]; P[50] = [fcx, fy + 2 * cs]; P[51] = [fcx + cs, fy + cs]; P[52] = [fcx - cs, fy + cs];
+  P[53] = [fcx + 2.6 * cs, fy + .5 * cs]; P[54] = [fcx + 2.6 * cs, fy + 1.5 * cs];
+  const sy = fy + 3 * cs + 20, bw = 5 * cs;                    // miejsce: 3 paski + ogon, długość
+  for (let a = 0; a < 3; a++) { P[55 + 2 * a] = [gx + 14 + bw, sy + a * cs + cs / 2]; P[56 + 2 * a] = [gx + 22 + bw, sy + a * cs + cs / 2]; }
+  P[61] = [gx + 14 + bw, sy + 3 * cs + cs / 2];
+  const inR = gx + 7 * cs + 16;
+
+  // --- neurony: 4 przesunięte kolumny po 16 ---
+  const ox = W - 80, hTop = 10, hH = H - 26, rs = hH / 16.5, hx0 = inR + (ox - inR - 39) / 2, hid = [];
+  for (let j = 0; j < NH; j++) { const c = j % 4, k = Math.floor(j / 4); hid.push([hx0 + c * 13, hTop + k * rs + (c % 2) * rs / 2 + rs / 2]); }
+  const oP = [0, 1, 2].map(k => [ox, 10 + hH * (.2 + .3 * k)]);
+  netGeo = { hid };
+  let am = 1e-6; for (let j = 0; j < NH; j++) am = Math.max(am, hA[j]);
+  let wm = 1e-6; if (hv >= 0) for (let i = 0; i < NIN; i++) wm = Math.max(wm, Math.abs(L1.W[hv * NIN + i]));
+
+  // --- linie: wejście → neuron ---
+  if (hv >= 0) {
+    for (let i = 0; i < NIN; i++) { const w = L1.W[hv * NIN + i]; if (Math.abs(w) < wm * .25) continue;
+      nx.strokeStyle = rgba(w > 0 ? G : Rd, .15 + .6 * Math.abs(w) / wm); nx.lineWidth = .5 + 1.5 * Math.abs(w) / wm;
+      nx.beginPath(); nx.moveTo(P[i][0], P[i][1]); nx.lineTo(hid[hv][0], hid[hv][1]); nx.stroke(); }
+  } else {
+    const ls = [];
+    for (let i = 0; i < NIN; i++) { if (!x[i]) continue; for (let j = 0; j < NH; j++) { const w = L1.W[j * NIN + i] * x[i]; if (Math.abs(w) > .2) ls.push([Math.abs(w), w, i, j]); } }
+    ls.sort((a, b) => b[0] - a[0]); nx.lineWidth = .6;
+    for (const [m, w, i, j] of ls.slice(0, 160)) { nx.strokeStyle = rgba(w > 0 ? G : Rd, Math.min(.45, m * .35)); nx.beginPath(); nx.moveTo(P[i][0], P[i][1]); nx.lineTo(hid[j][0], hid[j][1]); nx.stroke(); }
+  }
+  // --- linie: neuron → ocena (wkład = waga · aktywacja) ---
+  let cm = 1e-6; for (let k = 0; k < 3; k++) for (let j = 0; j < NH; j++) cm = Math.max(cm, Math.abs(L2.W[k * NH + j] * hA[j]));
+  for (let k = 0; k < 3; k++) for (let j = 0; j < NH; j++) {
+    if (hv >= 0 && j !== hv) continue;
+    let w, m;
+    if (hv >= 0) { w = L2.W[k * NH + j]; m = Math.abs(w) / Math.max(1e-6, Math.abs(L2.W[j]), Math.abs(L2.W[NH + j]), Math.abs(L2.W[2 * NH + j])); }
+    else { w = L2.W[k * NH + j] * hA[j]; m = Math.abs(w) / cm; }
+    if (m < .08) continue;
+    nx.strokeStyle = rgba(w > 0 ? G : Rd, .15 + .65 * m); nx.lineWidth = .5 + 2.5 * m;
+    nx.beginPath(); nx.moveTo(hid[j][0], hid[j][1]); nx.lineTo(oP[k][0], oP[k][1]); nx.stroke();
+  }
+
+  // --- rysowanie wejść: normalnie wartość wejścia, przy najechaniu na neuron – jego waga ---
+  const fillIn = (i, base) => { if (hv < 0) return base; const w = L1.W[hv * NIN + i]; return Math.abs(w) < wm * .05 ? soft : rgba(w > 0 ? G : Rd, .2 + .8 * Math.abs(w) / wm); };
+  nx.fillStyle = mute; nx.textAlign = 'left'; nx.fillText('widok', gx, 7);
+  for (let i = 0; i < 49; i++) {
+    if (i === 24) continue;
+    const [px, py] = P[i]; nx.fillStyle = fillIn(i, x[i] ? '#5f9e47' : soft);
+    nx.fillRect(px - cs / 2 + 1, py - cs / 2 + 1, cs - 2, cs - 2);
+    if (hv >= 0 && x[i]) { nx.strokeStyle = ink; nx.lineWidth = 1.5; nx.strokeRect(px - cs / 2 + 1.5, py - cs / 2 + 1.5, cs - 3, cs - 3); }
+  }
+  const [hpx, hpy] = P[24]; nx.fillStyle = '#a6e57c'; nx.beginPath(); nx.roundRect(hpx - cs / 2 + 1, hpy - cs / 2 + 1, cs - 2, cs - 2, 3); nx.fill();
+  nx.fillStyle = '#12201c'; nx.beginPath(); nx.moveTo(hpx, hpy - 3); nx.lineTo(hpx + 3, hpy + 2); nx.lineTo(hpx - 3, hpy + 2); nx.fill();
+  nx.fillStyle = mute; nx.fillText('jedzenie', gx, fy - 13);
+  nx.fillStyle = 'rgba(239,106,92,.5)'; nx.beginPath(); nx.arc(fcx, fy + cs, cs * .25, 0, 7); nx.fill();
+  for (let i = 49; i < 55; i++) {
+    const [px, py] = P[i], v = x[i], base = i < 53 ? (v ? '#ef6a5c' : soft) : rgba(Rd, .15 + .85 * Math.min(1, Math.abs(v) * 3));
+    nx.fillStyle = fillIn(i, base); nx.beginPath(); nx.roundRect(px - cs / 2 + 1, py - cs / 2 + 1, cs - 2, cs - 2, 3); nx.fill();
+  }
+  nx.fillStyle = mute; nx.textAlign = 'center'; nx.fillText('↕', P[53][0] + cs, P[53][1]); nx.fillText('↔', P[54][0] + cs, P[54][1]);
+  nx.textAlign = 'left'; nx.fillText('miejsce', gx, sy - 10);
+  ['↑', '→', '←', 'dł.'].forEach((t, a) => {
+    const yy = sy + a * cs + cs / 2, i = a < 3 ? 55 + 2 * a : 61, v = x[i];
+    nx.fillStyle = mute; nx.textAlign = 'left'; nx.fillText(t, gx, yy);
+    nx.fillStyle = soft; nx.fillRect(gx + 14, yy - cs / 2 + 2, bw, cs - 4);
+    nx.fillStyle = fillIn(i, '#f5c242'); nx.fillRect(gx + 14, yy - cs / 2 + 2, hv >= 0 ? bw : bw * Math.min(1, v), cs - 4);
+    if (a < 3) { nx.fillStyle = fillIn(i + 1, x[i + 1] ? '#f5c242' : soft); nx.beginPath(); nx.arc(P[i + 1][0] + 4, yy, cs * .32, 0, 7); nx.fill(); }
+  });
+
+  // --- neurony ---
+  for (let j = 0; j < NH; j++) {
+    const [px, py] = hid[j], a = hA[j] / am, rr = Math.min(5, rs * .42) + (j === hv ? 2 : 0);
+    nx.fillStyle = card; nx.beginPath(); nx.arc(px, py, rr, 0, 7); nx.fill();
+    nx.globalAlpha = hv >= 0 && j !== hv ? .35 : 1;
+    nx.fillStyle = a > 0 ? rgba(Y, .2 + .8 * a) : soft; nx.beginPath(); nx.arc(px, py, rr, 0, 7); nx.fill(); nx.globalAlpha = 1;
+    if (j === hv) { nx.strokeStyle = ink; nx.lineWidth = 1.5; nx.stroke(); }
+  }
+  nx.fillStyle = mute; nx.textAlign = 'center'; nx.fillText(hv >= 0 ? `neuron ${hv + 1}: ${hA[hv].toFixed(2)}` : '64 neurony', hx0 + 19, H - 6);
+
+  // --- oceny ---
+  for (let k = 0; k < 3; k++) {
+    const [px, py] = oP[k], v = out[k], best = plan && plan.a === k;
+    nx.fillStyle = v >= 0 ? '#5bb04a' : '#ef6a5c'; nx.beginPath(); nx.arc(px, py, 11, 0, 7); nx.fill();
+    if (best) { nx.strokeStyle = '#f5c242'; nx.lineWidth = 3.5; nx.stroke(); }
+    nx.textAlign = 'left'; nx.fillStyle = best ? ink : mute; nx.font = (best ? '600 ' : '') + '12px Rubik,sans-serif';
+    nx.fillText(AN[k], px + 17, py - 7); nx.font = '600 13px Rubik,sans-serif'; nx.fillText(v.toFixed(1), px + 17, py + 8);
+    nx.font = '11px Rubik,sans-serif';
+  }
+}
+
+/* ---- panel ---- */
+let prevQ = '', prevU = '', prevN = '', prevM = '';
+function drawPanel() {
+  $('sEp').textContent = episode; $('sSc').textContent = g.score; $('sBe').textContent = best; $('sEps').textContent = Math.round(eps * 100) + '%';
+  drawEye(); drawNet();
+  const q = plan ? plan.q : [0, 0, 0], m = Math.max(1e-6, ...q.map(Math.abs)), b = plan ? plan.a : -1;
+  if (plan) { const t = `<b>${AN[plan.a]}</b>${plan.explore ? ' · losowo' : ''}`; if (t !== prevN) { prevN = t; $('nextTxt').innerHTML = t; } }
+  const qh = q.map((v, i) => { const w = Math.abs(v) / m * 50;
+    return `<div class="qrow${i === b ? ' best' : ''}"><span>${AN[i]}</span><div class="qbar"><i style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${v >= 0 ? 'var(--green)' : 'var(--red)'}"></i></div><span class="v">${v.toFixed(1)}</span></div>`; }).join('');
+  if (qh !== prevQ) { $('qrows').innerHTML = qh; prevQ = qh; }
+  if (last) {
+    const L = last, f = x => x.toFixed(2);
+    const u = `${AN[L.a]}${L.explore ? ' (losowo)' : ''} · nagroda <b>${L.r > 0 ? '+' : ''}${L.r}</b> · cel <b>${f(L.y)}</b> · Q: ${f(L.old)} → <b>${f(L.did ? L.neu : L.old)}</b>`;
+    if (u !== prevU) { prevU = u; $('updTxt').innerHTML = u; $('updTxt').className = '';
+      $('eqn').textContent = L.dead ? `cel = ${L.r};  błąd = (${f(L.y)} − ${f(L.old)})² = ${f((L.y - L.old) ** 2)}` : `cel = ${L.r} + ${ag.cfg.gamma.toFixed(2)} · ${f(L.nb)} = ${f(L.y)};  błąd = (${f(L.y)} − ${f(L.old)})² = ${f((L.y - L.old) ** 2)}`; }
+  }
+  const mm = `bufor <b>${ag.size.toLocaleString('pl-PL')}</b> / ${CAP.toLocaleString('pl-PL')} · paczka ${ag.cfg.replay ? 32 : 1} · `
+    + (ag.cfg.target ? `sieć docelowa: ${ag.syncs || 0}×` : 'bez sieci docelowej') + ` · błąd ${ag.loss.toFixed(2)}`;
+  if (mm !== prevM) { prevM = mm; $('memTxt').innerHTML = mm; }
+}
+/* ---- wykres ---- */
+function drawChart() {
+  const r = window.devicePixelRatio || 1, W = cc.clientWidth, H = cc.clientHeight;
+  if (!W) return; cc.width = W * r; cc.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
+  const mute = css('--mute');
+  const n = Math.min(scores.length, 200), sc = scores.slice(-n), mx = Math.max(5, ...sc);
+  const pl = 30, pb = 18, pw = W - pl, ph = H - pb - 6;
+  cx.font = '12px Rubik,sans-serif'; cx.fillStyle = mute; cx.textAlign = 'right'; cx.textBaseline = 'middle';
+  cx.fillText(mx, pl - 8, 6); cx.fillText(0, pl - 8, 6 + ph);
+  if (!n) return;
+  cx.textAlign = 'left'; cx.textBaseline = 'top'; cx.fillText(`partie ${episode - n + 1}–${episode}`, pl, H - pb + 4);
+  const bw = pw / Math.max(n, 40);
+  cx.fillStyle = 'rgba(91,176,74,.28)';
+  sc.forEach((v, i) => { const h = v / mx * ph; cx.fillRect(pl + i * bw, 6 + ph - h, Math.max(1, bw - 1), h); });
+  const off = scores.length - n;
+  cx.strokeStyle = '#3f8f32'; cx.lineWidth = 2.5; cx.lineJoin = 'round'; cx.beginPath();
+  sc.forEach((_, i) => { const a = scores.slice(Math.max(0, off + i - 19), off + i + 1), v = a.reduce((p, q) => p + q, 0) / a.length, x = pl + i * bw + bw / 2, y = 6 + ph - v / mx * ph; i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+  cx.stroke();
+}
+new ResizeObserver(() => { chartDirty = true; }).observe(cc);
+
+/* ---- sterowanie ---- */
+function syncEps() { $('rE').value = eps; $('oE').textContent = eps.toFixed(2); }
+$('rA').oninput = e => { lr = ag.cfg.lr = +e.target.value; $('oA').textContent = lr.toFixed(4).replace(/0+$/, ''); };
+$('rG').oninput = e => { gamma = ag.cfg.gamma = +e.target.value; $('oG').textContent = gamma.toFixed(2); };
+$('rE').oninput = e => { eps = +e.target.value; $('oE').textContent = eps.toFixed(2); };
+$('cAuto').onchange = e => { autoEps = e.target.checked; };
+$('cRep').onchange = e => { replay = ag.cfg.replay = e.target.checked; };
+$('cTgt').onchange = e => { target = ag.cfg.target = e.target.checked; if (target) { copyNet(ag.tgt, ag.net); ag.sinceSync = 0; } };
+$('cRock').onchange = e => { opts.rocks = e.target.checked; resetGame(g); decide(); };
+const bRun = $('bRun');
+function setRun(v) { running = v; bRun.textContent = v ? 'Pauza' : 'Start'; }
+bRun.onclick = () => setRun(!running);
+$('bStep').onclick = () => { setRun(false); step(true); };
+$('bReset').onclick = () => { newAgent(); episode = 0; best = 0; scores = []; eps = 1; syncEps(); last = null; prevU = '';
+  $('updTxt').textContent = 'Uruchom grę, aby zobaczyć naukę.'; $('updTxt').className = 'm'; $('eqn').textContent = '—'; chartDirty = true; resetGame(g); decide(); };
+document.querySelectorAll('#speed button').forEach(b => b.onclick = () => {
+  speed = +b.dataset.s; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x === b)); });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !['BUTTON', 'INPUT', 'SUMMARY'].includes(e.target.tagName)) { e.preventDefault(); setRun(!running); } });
+
+/* ---- pętla 30 fps ---- */
+let lastF = 0;
+function frame(now) {
+  if (running) { tick++; const sp = SPEEDS[speed];
+    if (tick % sp.every === 0) { const t0 = performance.now(); for (let i = 0; i < sp.per; i++) { step(sp.per === 1); if (sp.per > 1 && (i & 7) === 7 && performance.now() - t0 > 22) break; } } }
+  drawBoard(); drawPanel();
+  if (chartDirty) { drawChart(); chartDirty = false; }
+}
+function loop(t) {
+  requestAnimationFrame(loop);
+  const el = t - lastF; if (el < FRAME - 1) return;
+  lastF = t - (el % FRAME);
+  frame(t);
+}
+newAgent(); resetGame(g); decide();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
