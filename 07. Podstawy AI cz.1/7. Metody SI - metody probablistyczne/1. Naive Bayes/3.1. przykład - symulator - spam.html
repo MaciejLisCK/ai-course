@@ -75,21 +75,31 @@
 </head>
 <body>
 <main>
-  <h1>Naive Bayes — filtr spamu</h1>
-  <p class="lead">Zaznacz słowa, które pojawiają się w mailu. Klasyfikator mnoży prawdopodobieństwo a priori przez „typowość” każdego słowa dla danej klasy i wybiera większy iloczyn.</p>
+  <h2>Dane treningowe (pamięć klasyfikatora)</h2>
+  <table>
+    <thead><tr><th>Słowo</th><th class="n">w spamie (na 100)</th><th class="n">w nie-spamie (na 100)</th></tr></thead>
+    <tbody>
+      <tr><td>wygrałeś</td><td class="n">60</td><td class="n">2</td></tr>
+      <tr><td>faktura</td><td class="n">5</td><td class="n">30</td></tr>
+      <tr><td>darmowe</td><td class="n">45</td><td class="n">8</td></tr>
+      <tr><td>spotkanie</td><td class="n">4</td><td class="n">35</td></tr>
+      <tr><td>pilne</td><td class="n">30</td><td class="n">12</td></tr>
+      <tr><td>kliknij</td><td class="n">50</td><td class="n">0</td></tr>
+    </tbody>
+  </table>
 
   <h2>Słowa w mailu</h2>
   <div class="words" id="words">
-    <label class="word"><input type="checkbox" value="wygrałeś" checked> wygrałeś</label>
-    <label class="word"><input type="checkbox" value="faktura" checked> faktura</label>
+    <label class="word"><input type="checkbox" value="wygrałeś"> wygrałeś</label>
+    <label class="word"><input type="checkbox" value="faktura"> faktura</label>
     <label class="word"><input type="checkbox" value="darmowe"> darmowe</label>
     <label class="word"><input type="checkbox" value="spotkanie"> spotkanie</label>
     <label class="word"><input type="checkbox" value="pilne"> pilne</label>
     <label class="word"><input type="checkbox" value="kliknij"> kliknij</label>
   </div>
   <div class="controls">
-    <label>Udział spamu w danych (a priori)
-      <input type="range" id="prior" min="5" max="95" value="40" step="5">
+    <label>Udział spamu w danych
+      <input type="range" id="prior" min="5" max="95" value="10" step="5">
       <span class="out" id="prior-out">40%</span>
     </label>
     <label class="word" style="font-size:15px"><input type="checkbox" id="smooth"> Wygładzanie Laplace’a (+1)</label>
@@ -116,19 +126,7 @@
   <p class="verdict" id="verdict"></p>
   <p class="hint" id="hint"></p>
 
-  <h2>Dane treningowe (pamięć klasyfikatora)</h2>
-  <table>
-    <thead><tr><th>Słowo</th><th class="n">w spamie (na 100)</th><th class="n">w nie-spamie (na 100)</th></tr></thead>
-    <tbody>
-      <tr><td>wygrałeś</td><td class="n">60</td><td class="n">2</td></tr>
-      <tr><td>faktura</td><td class="n">5</td><td class="n">30</td></tr>
-      <tr><td>darmowe</td><td class="n">45</td><td class="n">8</td></tr>
-      <tr><td>spotkanie</td><td class="n">4</td><td class="n">35</td></tr>
-      <tr><td>pilne</td><td class="n">30</td><td class="n">12</td></tr>
-      <tr><td>kliknij</td><td class="n">50</td><td class="n">0</td></tr>
-    </tbody>
-  </table>
-  <p class="foot">Wzór: P(klasa | słowa) ∝ P(klasa) · Π P(słowo | klasa). Mianownik P(słowa) jest wspólny dla obu klas, więc do porównania wystarczą iloczyny. Wygładzanie Laplace’a zamienia n/100 na (n+1)/102.</p>
+
 </main>
 
 <script>
@@ -162,7 +160,7 @@ function calc(){
   else if(rs===rh){v.textContent="Werdykt: remis";h.textContent="";}
   else{
     v.textContent="Werdykt: "+(rs>rh?"SPAM":"NIE-SPAM")+" (pewność "+Math.round(Math.max(qs,qh)*100)+"%)";
-    h.textContent=zero?"Słowo „kliknij” nigdy nie wystąpiło w nie-spamie, więc ta klasa dostała zero niezależnie od reszty słów. Włącz wygładzanie.":"Liczy się tylko porównanie iloczynów, nie ich bezwzględne wartości.";
+    h.textContent=zero?"Słowo „kliknij” nigdy nie wystąpiło w nie-spamie, więc ta klasa dostała zero niezależnie od reszty słów. Włącz wygładzanie.":"";
   }
 }
 var inputs=document.querySelectorAll("input");
