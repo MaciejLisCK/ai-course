@@ -1,0 +1,256 @@
+[19:28:18] Start zadania: kurs 2075 · zajęcia 2076 · zadanie 15233 – userId 15266 (5.12.2026, 19:28:17)
+Przeglądarka: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
+
+[19:28:29] [Poza symulatorem] 0:07 (19:28:21–19:28:29) – inna karta lub okno zminimalizowane
+[19:28:38] [Poza symulatorem] 0:03 (19:28:36–19:28:38) – inna karta lub okno zminimalizowane
+[19:28:57] [Poza symulatorem] 0:07 (19:28:50–19:28:57) – inna karta lub okno zminimalizowane
+[19:29:02] [Poza symulatorem] 0:02 (19:29:00–19:29:02) – inna karta lub okno zminimalizowane
+[19:29:04]            PAO[0] = 0x0000  -zmiana->  PAO[0] = 0x00E6
+[19:29:11] [Poza symulatorem] 0:06 (19:29:05–19:29:11) – inna karta lub okno zminimalizowane
+[19:29:13]            PAO[1] = 0x0000  -zmiana->  PAO[1] = 0x0004
+[19:29:15] [Poza symulatorem] 0:02 (19:29:14–19:29:15) – inna karta lub okno zminimalizowane
+[19:29:17]            PAO[2] = 0x0000  -zmiana->  PAO[2] = 0x0085
+[19:29:22] [Poza symulatorem] 0:04 (19:29:18–19:29:22) – inna karta lub okno zminimalizowane
+[19:29:25]           PAO[14] = 0x0000  -zmiana->  PAO[14] = 0x001E
+[19:29:31] [Poza symulatorem] 0:05 (19:29:26–19:29:31) – inna karta lub okno zminimalizowane
+[19:29:42] [Poza symulatorem] 0:04 (19:29:38–19:29:42) – inna karta lub okno zminimalizowane
+[19:29:47]          PAO[144] = 0x0000  -zmiana->  PAO[144] = 0x1804
+[19:29:51] [Poza symulatorem] 0:03 (19:29:48–19:29:51) – inna karta lub okno zminimalizowane
+[19:29:58]          PAO[145] = 0x0000  -zmiana->  PAO[145] = 0x1A04
+[19:30:03] [Poza symulatorem] 0:04 (19:29:59–19:30:03) – inna karta lub okno zminimalizowane
+[19:30:14]          PAO[146] = 0x0000  -zmiana->  PAO[146] = 0x6C04
+[19:30:18] [Poza symulatorem] 0:01 (19:30:16–19:30:18) – inna karta lub okno zminimalizowane
+[19:30:24] [Poza symulatorem] 0:03 (19:30:21–19:30:24) – inna karta lub okno zminimalizowane
+[19:30:32]          PAO[147] = 0x0000  -zmiana->  PAO[147] = 0x2604
+[19:30:36] [Poza symulatorem] 0:03 (19:30:33–19:30:36) – inna karta lub okno zminimalizowane
+[19:30:41] [Poza symulatorem] 0:01 (19:30:40–19:30:41) – inna karta lub okno zminimalizowane
+[19:30:44]          PAO[148] = 0x0000  -zmiana->  PAO[148] = 0x0A09
+[19:30:47] [Poza symulatorem] 0:01 (19:30:45–19:30:47) – inna karta lub okno zminimalizowane
+[19:30:51]          PAO[255] = 0x0000  -zmiana->  PAO[255] = 0x0067
+[19:30:56] [Poza symulatorem] 0:03 (19:30:53–19:30:56) – inna karta lub okno zminimalizowane
+[19:31:04] [Poza symulatorem] 0:04 (19:30:59–19:31:04) – inna karta lub okno zminimalizowane
+[19:31:10] [Poza symulatorem] 0:02 (19:31:08–19:31:10) – inna karta lub okno zminimalizowane
+[19:31:20] [Poza symulatorem] 0:02 (19:31:17–19:31:19) – inna karta lub okno zminimalizowane
+[19:31:26]            A = 0  -zmiana->  A = 34
+           LR = 0  -zmiana->  LR = 144
+           RI = 0  -zmiana->  RI = 30
+[19:31:36] [Poza symulatorem] 0:06 (19:31:30–19:31:36) – aktywne inne okno lub program
+
+[19:31:36] Wczytano plik: LabZSK_2026-12-05_18-40.pm
+           PM[0][Test] = ""  -zmiana->  PM[0][Test] = "TINT"
+           PM[0][NA] = ""  -zmiana->  PM[0][NA] = "48"
+           PM[1][Test] = ""  -zmiana->  PM[1][Test] = "UNB"
+           PM[1][NA] = ""  -zmiana->  PM[1][NA] = "52"
+           PM[48][S1] = ""  -zmiana->  PM[48][S1] = "OLR"
+           PM[48][D1] = ""  -zmiana->  PM[48][D1] = "IRAP"
+           PM[48][S3] = ""  -zmiana->  PM[48][S3] = "ORBP"
+           PM[48][D3] = ""  -zmiana->  PM[48][D3] = "IRR"
+           PM[48][C1] = ""  -zmiana->  PM[48][C1] = "RRC"
+           PM[49][S1] = ""  -zmiana->  PM[49][S1] = "ORR"
+           PM[49][D1] = ""  -zmiana->  PM[49][D1] = "ILK"
+           PM[49][S2] = ""  -zmiana->  PM[49][S2] = "IRAE"
+           PM[49][D2] = ""  -zmiana->  PM[49][D2] = "NSI"
+           PM[49][C2] = ""  -zmiana->  PM[49][C2] = "CEA"
+           PM[49][Test] = ""  -zmiana->  PM[49][Test] = "TIND"
+           PM[49][NA] = ""  -zmiana->  PM[49][NA] = "50"
+           PM[50][S1] = ""  -zmiana->  PM[50][S1] = "ORAE"
+           PM[50][D1] = ""  -zmiana->  PM[50][D1] = "IRAP"
+           PM[50][S3] = ""  -zmiana->  PM[50][S3] = "ORBP"
+           PM[50][D3] = ""  -zmiana->  PM[50][D3] = "IX"
+           PM[50][C1] = ""  -zmiana->  PM[50][C1] = "RRC"
+           PM[51][S2] = ""  -zmiana->  PM[51][S2] = "OX"
+           PM[51][D2] = ""  -zmiana->  PM[51][D2] = "IBI"
+           PM[51][C2] = ""  -zmiana->  PM[51][C2] = "OPC"
+           PM[52][S1] = ""  -zmiana->  PM[52][S1] = "ORAE"
+           PM[52][D1] = ""  -zmiana->  PM[52][D1] = "IRAP"
+           PM[52][S3] = ""  -zmiana->  PM[52][S3] = "ORBP"
+           PM[52][D3] = ""  -zmiana->  PM[52][D3] = "IX"
+           PM[52][C1] = ""  -zmiana->  PM[52][C1] = "RRC"
+           PM[53][S1] = ""  -zmiana->  PM[53][S1] = "IALU"
+           PM[53][D1] = ""  -zmiana->  PM[53][D1] = "OXE"
+           PM[53][S2] = ""  -zmiana->  PM[53][S2] = "OBE"
+           PM[53][D2] = ""  -zmiana->  PM[53][D2] = "IA"
+           PM[53][C1] = ""  -zmiana->  PM[53][C1] = "END"
+           PM[53][ALU] = ""  -zmiana->  PM[53][ALU] = "ADD"
+[19:31:47] ======Start symulacji======
+            19:31.47
+======Zawartość rejestrów======
+LK     = 0h	0
+A      = 22h	34
+MQ     = 0h	0
+X      = 0h	0
+RAP    = 0h	0
+LALU   = 0h	0
+RALU   = 0h	0
+RBP    = 0h	0
+ALU    = 0h	0
+BUS    = 0h	0
+RR     = 0h	0
+LR     = 90h	144
+RI     = 1Eh	30
+RAPS   = 0h	0
+RAE    = 0h	0
+L      = 0h	0
+R      = 0h	0
+SUMA   = 0h	0
+
+  MAV = 1,    IA = 0,   INT = 0
+ ZNAK = 0,   XRO = 0,   OFF = 0
+
+MAKRO
+===============0================
+Takt0: RBPS=000000020030h
+Takt7:
+            INT = 0
+    TEST | TINT : Brak przerwania(INT ?= 0)
+
+[19:31:52]            RAPS = 48 / 30h
+[19:32:04] MAKRO
+===============48================
+Takt0: RBPS=5006C4000000h
+Takt1:
+      S1 |  OLR : LR -> BUS
+[19:32:18]             BUS = 144 / 90h
+      D1 | IRAP : BUS -> RAP
+[19:32:23]             RAP = 144 / 90h
+      C1 |  RRC : Rozpoczęcie RRC
+[19:32:29]             RBP = 6148 / 1804h
+Takt7:
+      S3 | ORBP : RBP -> BUS
+[19:32:36]             BUS = 6148 / 1804h
+      D3 |  IRR : BUS -> RR
+[19:32:44]              RR = 6148 / 1804h
+
+[19:32:49]            RAPS = 49 / 31h
+[19:32:51] MAKRO
+===============49================
+Takt0: RBPS=68C801830032h
+Takt1:
+      S1 |  ORR : RR -> BUS
+[19:33:00]             BUS = 6148 / 1804h
+      D1 |  ILK : BUS -> LK
+[19:33:09]              LK = 4 / 4h
+      C2 |  CEA : Oblicz adres efektywny
+[19:33:13]               L = 4 / 4h
+[19:33:15]               R = 0 / 0h
+[19:33:23]            SUMA = 4 / 4h
+            XRO = 0
+Takt6:
+      S2 | IRAE : SUMA -> RAE
+[19:33:26]             RAE = 4 / 4h
+      D2 |  NSI : LR+1 -> LR
+[19:33:29]              LR = 145 / 91h
+Takt7:
+    TEST | TIND : Adresowanie pośrednie
+
+[19:33:31]            RAPS = 3 / 3h
+[19:33:37]            RAPS = 3  -zmiana->  RAPS = 0
+[19:33:43] MAKRO
+===============0================
+Takt0: RBPS=000000020030h
+Takt7:
+            INT = 0
+    TEST | TINT : Brak przerwania(INT ?= 0)
+[19:34:14] [Poza symulatorem] 0:06 (19:34:07–19:34:14) – inna karta lub okno zminimalizowane
+[19:34:23] [Poza symulatorem] 0:04 (19:34:19–19:34:23) – inna karta lub okno zminimalizowane
+[19:34:40] [Poza symulatorem] 0:14 (19:34:26–19:34:39) – inna karta lub okno zminimalizowane
+
+[19:34:48]            RAPS = 48 / 30h
+[19:34:49] MAKRO
+===============48================
+Takt0: RBPS=5006C4000000h
+Takt1:
+      S1 |  OLR : LR -> BUS
+[19:34:53]             BUS = 145 / 91h
+      D1 | IRAP : BUS -> RAP
+[19:35:01]           Błąd(1): RAP = 4 / 4h (Poprawna RAP = 145 / 91h)
+
+[19:35:01]       C1 |  RRC : Rozpoczęcie RRC
+[19:35:12] [telemetria] wklejono do: rejestr RBP (5 zn.) „1A04h”
+[19:35:17]             RBP = 6660 / 1A04h
+Takt7:
+      S3 | ORBP : RBP -> BUS
+[19:35:19] [telemetria] wklejono do: rejestr BUS (5 zn.) „1A04h”
+[19:35:20]             BUS = 6660 / 1A04h
+      D3 |  IRR : BUS -> RR
+[19:35:22] [telemetria] wklejono do: rejestr RR (5 zn.) „1A04h”
+[19:35:22]              RR = 6660 / 1A04h
+
+[19:35:26]            RAPS = 49 / 31h
+[19:35:28] MAKRO
+===============49================
+Takt0: RBPS=68C801830032h
+Takt1:
+      S1 |  ORR : RR -> BUS
+[19:35:30] [telemetria] wklejono do: rejestr BUS (5 zn.) „1A04h”
+[19:35:30]             BUS = 6660 / 1A04h
+      D1 |  ILK : BUS -> LK
+[19:35:36]              LK = 4 / 4h
+      C2 |  CEA : Oblicz adres efektywny
+[19:35:39]               L = 4 / 4h
+[19:35:41]               R = 145 / 91h
+[19:35:44]            SUMA = 149 / 95h
+            XRO = 0
+Takt6:
+      S2 | IRAE : SUMA -> RAE
+[19:35:50]             RAE = 149 / 95h
+      D2 |  NSI : LR+1 -> LR
+[19:35:52]              LR = 146 / 92h
+Takt7:
+    TEST | TIND : Adresowanie pośrednie
+
+[19:35:56]            RAPS = 3 / 3h
+[19:36:04]            RAPS = 3  -zmiana->  RAPS = 0
+[19:36:06] MAKRO
+===============0================
+Takt0: RBPS=000000020030h
+Takt7:
+            INT = 0
+    TEST | TINT : Brak przerwania(INT ?= 0)
+
+[19:36:10]            RAPS = 48 / 30h
+[19:36:12] MAKRO
+===============48================
+Takt0: RBPS=5006C4000000h
+Takt1:
+      S1 |  OLR : LR -> BUS
+[19:36:16]             BUS = 146 / 92h
+      D1 | IRAP : BUS -> RAP
+[19:36:19]             RAP = 146 / 92h
+      C1 |  RRC : Rozpoczęcie RRC
+[19:36:26] [telemetria] wklejono do: rejestr RBP (5 zn.) „6C04h”
+[19:36:28]             RBP = 27652 / 6C04h
+Takt7:
+      S3 | ORBP : RBP -> BUS
+[19:36:29] [telemetria] wklejono do: rejestr BUS (5 zn.) „6C04h”
+[19:36:30]             BUS = 27652 / 6C04h
+      D3 |  IRR : BUS -> RR
+[19:36:31] [telemetria] wklejono do: rejestr RR (5 zn.) „6C04h”
+[19:36:31]              RR = 27652 / 6C04h
+
+[19:36:34]            RAPS = 49 / 31h
+[19:36:36] MAKRO
+===============49================
+Takt0: RBPS=68C801830032h
+Takt1:
+      S1 |  ORR : RR -> BUS
+[19:36:39] [telemetria] wklejono do: rejestr BUS (5 zn.) „6C04h”
+[19:36:40]             BUS = 27652 / 6C04h
+      D1 |  ILK : BUS -> LK
+[19:36:43]              LK = 4 / 4h
+      C2 |  CEA : Oblicz adres efektywny
+[19:36:46]               L = 4 / 4h
+[19:36:47]               R = 30 / 1Eh
+[19:36:50]            SUMA = 34 / 22h
+            XRO = 0
+Takt6:
+      S2 | IRAE : SUMA -> RAE
+[19:36:53]             RAE = 34 / 22h
+      D2 |  NSI : LR+1 -> LR
+[19:36:55]              LR = 147 / 93h
+Takt7:
+    TEST | TIND : Adresowanie pośrednie
+
+[19:37:00]            RAPS = 13 / Dh
+
+======== ZAKOŃCZENIE PRACY PRZEZ STUDENTA (5.12.2026, 19:38:00) ========
