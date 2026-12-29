@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Softmax - wybór następnego tokenu</title>
+<style>
+  :root { --bg:#fff; --fg:#1d2430; --muted:#5b6575; --line:#d9dee6; --bar:#2f6fdb; --hit:#c2570c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14181f; --fg:#e8ecf2; --muted:#9aa5b5; --line:#323a47; --bar:#6b9df2; --hit:#f0964f; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:18px/1.5 system-ui, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  p { margin:0 0 16px; color:var(--muted); }
+  #tekst { font-size:26px; color:var(--fg); }
+  #tekst b { color:var(--hit); }
+  .w { display:grid; grid-template-columns:110px 1fr 50px 1.4fr 70px; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  .g { color:var(--muted); font-size:15px; }
+  .n { text-align:right; font-variant-numeric:tabular-nums; }
+  .tor { height:22px; background:var(--line); border-radius:4px; overflow:hidden; }
+  .tor div { height:100%; background:var(--bar); }
+  .hit .tor div { background:var(--hit); }
+  .hit .t { color:var(--hit); font-weight:700; }
+  input { width:100%; min-width:0; }
+  .p { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0; }
+  button { font:inherit; padding:8px 14px; color:var(--fg); background:transparent; border:1px solid var(--muted); border-radius:6px; cursor:pointer; }
+  @media (max-width:600px) { .w { grid-template-columns:80px 1fr 40px 60px; gap:8px; } .w .tor { grid-column:1 / -1; grid-row:2; } .g .kp { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Softmax: wybór następnego tokenu</h1>
+  <p>Przesuń ocenę tokenu i zobacz, jak zmieniają się wszystkie prawdopodobieństwa.</p>
+  <p id="tekst">Kot śpi na <b id="wybor">...</b></p>
+  <div class="w g"><span>token</span><span>ocena (logit)</span><span></span><span class="kp">prawdopodobieństwo</span><span></span></div>
+  <div id="lista"></div>
+  <div class="p">
+    <button id="losuj">Wylosuj token</button>
+    <button id="plus">Dodaj 1 do wszystkich</button>
+    <button id="reset">Od nowa</button>
+  </div>
+  <p>Suma prawdopodobieństw: <span id="suma"></span></p>
+  <p id="licznik" aria-live="polite"></p>
+</main>
+<script>
+const START = [["kanapie",4],["łóżku",3.2],["dachu",2],["drzewie",1.4],["fakturze",-2]];
+let oceny, trafienia, ostatni;
+const $ = id => document.getElementById(id);
+function softmax(x) {
+  const m = Math.max(...x), e = x.map(v => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0);
+  return e.map(v => v / s);
+}
+$("lista").innerHTML = START.map(([t], i) =>
+  `<div class="w" id="w${i}"><span class="t">${t}</span><input type="range" min="-5" max="10" step="0.1" id="s${i}" aria-label="ocena tokenu ${t}"><span class="n" id="o${i}"></span><div class="tor"><div id="b${i}"></div></div><span class="n" id="p${i}"></span></div>`).join("");
+function rysuj() {
+  const p = softmax(oceny);
+  p.forEach((v, i) => {
+    $("s" + i).value = oceny[i];
+    $("o" + i).textContent = oceny[i].toFixed(1);
+    $("b" + i).style.width = v * 100 + "%";
+    $("p" + i).textContent = (v * 100).toFixed(1) + "%";
+    $("w" + i).classList.toggle("hit", i === ostatni);
+  });
+  $("suma").textContent = p.reduce((a, b) => a + b, 0).toFixed(2);
+  $("wybor").textContent = ostatni === null ? "..." : START[ostatni][0];
+  const n = trafienia.reduce((a, b) => a + b, 0);
+  $("licznik").textContent = n ? "Wylosowano: " + START.map(([t], i) => t + " " + trafienia[i]).join(", ") : "";
+}
+function zeruj() { trafienia = START.map(() => 0); ostatni = null; }
+function reset() { oceny = START.map(x => x[1]); zeruj(); rysuj(); }
+START.forEach((_, i) => $("s" + i).addEventListener("input", e => { oceny[i] = +e.target.value; zeruj(); rysuj(); }));
+$("plus").onclick = () => { if (Math.max(...oceny) <= 9) { oceny = oceny.map(v => v + 1); rysuj(); } };
+$("losuj").onclick = () => {
+  const p = softmax(oceny);
+  let r = Math.random(), i = 0;
+  while (i < p.length - 1 && (r -= p[i]) > 0) i++;
+  ostatni = i; trafienia[i]++; rysuj();
+};
+$("reset").onclick = reset;
+reset();
+</script>
+</body>
+</html>
